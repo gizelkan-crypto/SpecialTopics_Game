@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ramp It Up · Lecture games</title>
+<meta name="claude:search" content="Classroom games for teaching renewable integration and generation ramping in power systems. Students explore how solar reshapes the net load into a duck curve, play grid operator by ramping generators to keep frequency at 60 Hz, and compete in a team quiz of ramping calculations. Map-like palette with live charts.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: lively classroom control room, clear for a projector
+   IDEA: a grid operator's console: the day's load chart is the map you steer by
+   PICTURE: big live net-load chart with the "duck" and the operator's trace on it
+   COLOUR and TYPE: survey-map palette: land ground, sea band, magenta net load, amber solar; Overpass
+   LAYOUT: tabs across the top, each tab one console: chart large, controls beside or below */
+:root{color-scheme:light dark;--bg:light-dark(#f6f7f9,#0b1626);--panel:light-dark(#ffffff,#13223a);--sea:light-dark(#e6ecf4,#1a2d4a);--ink:light-dark(#0b2545,#e9eef6);--mute:light-dark(#4a5a70,#a3b1c6);--line:light-dark(#d8dee8,#26395a);--net:#e07a1f;--sun:#e8a92c;--wind:#13807a;--thermal:#2f6690;--ok:#1f8a4c;--warn:#d98a00;--bad:#c62828}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.08;text-wrap:balance;margin:0}
+button,input,select{font:inherit}
+button{min-height:44px;padding:8px 16px;border-radius:10px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);font-weight:600;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--net);outline-offset:2px}
+button.on{background:var(--ink);color:var(--bg)}
+.fig{position:relative;min-height:340px}.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--sea);border-bottom:3px solid var(--net);padding:14px max(5vw,16px) 0}
+header h1{font-size:clamp(24px,3vw,34px);font-weight:800}
+header p{margin:4px 0 10px;font-size:15px;color:var(--mute);max-width:70ch}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{border:0;border-radius:12px 12px 0 0;background:transparent;font-size:17px;padding:10px 18px}
+nav button[aria-selected=true]{background:var(--bg)}
+section{display:none;padding:16px max(5vw,16px) 48px;max-width:1300px;margin:0 auto}
+section.show{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.grid2{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:18px}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.lead{font-size:18px;max-width:72ch;margin:0 0 16px}
+.ctl{margin-bottom:16px}.ctl label{display:flex;justify-content:space-between;font-weight:600}
+.ctl input[type=range]{width:100%;height:32px;accent-color:var(--net)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.stat b{display:block;font-size:clamp(22px,3vw,30px);font-weight:800;white-space:nowrap}
+.stat span{color:var(--mute);font-size:14px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin:8px 0 0}
+.legend i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.try{margin-top:14px;padding:12px 14px;border-left:4px solid var(--net);background:var(--panel);border-radius:0 10px 10px 0}
+.try ol{margin:6px 0 0;padding-left:20px}
+</style>
+<header>
+  <h1>Ramp It Up: keeping the grid balanced with lots of solar</h1>
+  <p style="margin:2px 0 8px;font-weight:600"><a href="admin.html" style="color:var(--ink)">Admin / leaderboard →</a> · <a href="play.html" style="color:var(--ink)">Game only →</a></p>
+  <p>Three activities for the lecture on renewable integration and generation ramping. Start with the Duck Curve, play Grid Operator, finish with the Ramp Challenge.</p>
+  <nav role="tablist">
+    <button role="tab" data-tab="duck" aria-selected="true">1 · Duck Curve Explorer</button>
+    <button role="tab" data-tab="game" aria-selected="false">2 · Grid Operator Game</button>
+    <button role="tab" data-tab="quiz" aria-selected="false">3 · Ramp Challenge (teams)</button>
+  </nav>
+</header>
+
+<section id="duck" class="show">
+  <p class="lead"><b>Net load = Load − Solar − Wind.</b> Conventional plants must supply the net load. Add solar and watch the curve turn into a duck. The steep "neck" in the evening is the ramp the other plants must climb.</p>
+  <div class="grid2">
+    <div>
+      <div class="card"><div class="fig" style="min-height:360px"><canvas id="cDuck"></canvas></div>
+        <div class="legend"><span><i style="background:var(--ink)"></i>Load</span><span><i style="background:var(--sun)"></i>Solar</span><span><i style="background:var(--wind)"></i>Wind</span><span><i style="background:var(--net);height:6px"></i>Net load</span></div>
+      </div>
+      <div class="card" style="margin-top:14px"><h3 style="font-size:18px">Hourly ramp of the net load (MW per hour)</h3>
+        <div class="fig" style="min-height:220px"><canvas id="cRamp"></canvas></div>
+        <div class="legend"><span><i style="background:var(--wind)"></i>Up-ramp the fleet can follow</span><span><i style="background:var(--bad)"></i>Up-ramp too fast for the fleet</span><span><i style="background:var(--mute)"></i>Down-ramp</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <div class="ctl"><label for="sSolar">Solar capacity <span id="vSolar"></span></label><input type="range" id="sSolar" min="0" max="1000" step="50" value="0"></div>
+        <div class="ctl"><label for="sWind">Wind capacity <span id="vWind"></span></label><input type="range" id="sWind" min="0" max="300" step="25" value="100"></div>
+        <div class="ctl"><label for="sFleet">Fleet ramp limit <span id="vFleet"></span></label><input type="range" id="sFleet" min="100" max="400" step="10" value="200"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button data-preset="0">No solar</button><button data-preset="400">Today</button><button data-preset="900">Future</button>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat"><b id="kMax"></b><span>Biggest 1-hour up-ramp</span></div>
+        <div class="stat"><b id="kEve"></b><span>Evening ramp 15:00→18:00</span></div>
+        <div class="stat"><b id="kMin"></b><span>Lowest net load (the duck's belly)</span></div>
+        <div class="stat"><b id="kBad"></b><span>Hours the fleet can't follow</span></div>
+      </div>
+      <div class="try"><b>Ask the class</b><ol>
+        <li>With no solar, what is the biggest ramp? Now slide solar to 900 MW.</li>
+        <li>Why is the neck steepest around 17:00–18:00?</li>
+        <li>What happens to the belly at noon? Can a coal plant go that low?</li>
+      </ol></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.console{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:18px}
+@media(max-width:900px){.console{grid-template-columns:minmax(0,1fr)}}
+.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+.clock{font-size:clamp(28px,4vw,40px);font-weight:800;margin-right:auto;white-space:nowrap}
+.freq{margin:6px 0 12px}
+.fbar{position:relative;height:30px;border-radius:15px;background:linear-gradient(90deg,var(--bad) 0 15%,var(--warn) 15% 35%,var(--ok) 35% 65%,var(--warn) 65% 85%,var(--bad) 85%)}
+.needle{position:absolute;top:-6px;width:6px;height:42px;background:var(--ink);border-radius:3px;left:50%;transform:translateX(-50%);transition:left .3s}
+.fnum{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
+.fbig{font-size:34px;font-weight:800;white-space:nowrap}
+.mix{width:100%;border-collapse:collapse;font-size:15px}
+.mix td{padding:4px 0;border-bottom:1px solid var(--line)}.mix td:last-child{text-align:right;font-weight:600;white-space:nowrap}
+.warn{min-height:48px;margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--sea);font-weight:600}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.row button{flex:1}
+.socbar{height:14px;border-radius:7px;background:var(--line);overflow:hidden}.socbar div{height:100%;background:var(--wind);width:25%}
+.overlay{position:fixed;inset:0;background:rgba(10,20,26,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
+.overlay.show{display:flex}
+.modal{background:var(--panel);color:var(--ink);border-radius:16px;padding:24px;max-width:520px;width:100%}
+.modal h2{font-size:32px;margin-bottom:8px}
+.flash{animation:fl .6s 3}@keyframes fl{50%{background:var(--bad);color:#fff}}
+</style>
+<section id="game">
+  <p class="lead"><b>You are the grid operator.</b> 45 seconds, 10:00 to 21:00, lots of solar. Type your name and press Start. Scores go to the class leaderboard.</p>
+  <iframe src="play.html" title="Grid Operator game" style="width:100%;height:960px;border:0;border-radius:14px;background:var(--panel)"></iframe>
+</section>
+
+
+<style>
+.qhead{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch;margin-bottom:16px}
+.team{flex:1;min-width:200px;border-radius:14px;padding:12px 16px;color:#fff}
+.team input{background:transparent;border:0;color:#fff;font-weight:800;font-size:20px;width:100%}
+.team b{font-size:44px;line-height:1}
+.qcard{font-size:clamp(18px,2.2vw,24px)}
+.badge{display:inline-block;padding:2px 12px;border-radius:999px;font-size:14px;font-weight:800;color:#fff;margin-bottom:10px}
+.qtext{margin:6px 0 14px;line-height:1.4}
+.qtable{border-collapse:collapse;margin:8px 0 14px;font-size:clamp(15px,1.8vw,19px)}
+.qtable td,.qtable th{border:1px solid var(--line);padding:6px 12px;text-align:right}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.opts button{text-align:left;font-size:18px;min-height:56px}
+.opts button.right{background:var(--ok);color:#fff;border-color:var(--ok)}
+.opts button.wrong{background:var(--bad);color:#fff;border-color:var(--bad)}
+.sol{display:none;margin-top:16px;padding:14px 16px;border-radius:12px;background:var(--sea);font-size:18px}
+.sol.show{display:block}
+.timer{font-size:40px;font-weight:800;white-space:nowrap}
+.qnav{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
+</style>
+<section id="quiz">
+  <p class="lead">Split the room into two teams. Twelve multiple-choice questions on the ideas from today, easy to hard. Each has a 45-second timer. Teams pick A, B, C or D, then click an option or press <b>Reveal</b> and give points.</p>
+  <div class="qhead">
+    <div class="team" style="background:var(--wind)"><input id="tA" value="Team Solar" aria-label="Team A name"><b id="sA">0</b><div class="row"><button data-pt="A,10">+10</button><button data-pt="A,-10">−10</button></div></div>
+    <div class="team" style="background:var(--net)"><input id="tB" value="Team Wind" aria-label="Team B name"><b id="sB">0</b><div class="row"><button data-pt="B,10">+10</button><button data-pt="B,-10">−10</button></div></div>
+    <div class="card" style="text-align:center;min-width:160px"><div>Time</div><div class="timer" id="qT">0:45</div><button id="qTB">Start timer</button></div>
+  </div>
+  <div class="card qcard" id="qCard"></div>
+  <div class="qnav"><button id="qPrev">← Previous</button><button id="qRev" class="on">Reveal answer</button><button id="qNext">Next →</button><span id="qPos" style="color:var(--mute)"></span></div>
+</section>
+
+<script>
+{
+const LOAD=[620,590,570,560,570,610,680,750,800,830,850,860,860,860,870,890,930,990,1050,1040,980,890,780,690];
+const interp=(a,h)=>{const i=Math.floor(h)%24,j=(i+1)%24,f=h-Math.floor(h);return a[i]*(1-f)+a[j]*f};
+const solarShape=h=>Math.max(0,Math.sin(Math.PI*(h-6)/12));
+const windShape=h=>1+0.25*Math.cos(2*Math.PI*(h-2)/24);
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const hhmm=h=>String(Math.floor(h)).padStart(2,'0')+':'+String(Math.round((h%1)*60)).padStart(2,'0');
+
+function prep(c){const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,w:r.width,h:r.height}}
+function axes(x,w,h,o){const L=52,R=12,T=12,B=30,pw=w-L-R,ph=h-T-B;
+  const X=v=>L+(v-o.x0)/(o.x1-o.x0)*pw,Y=v=>T+ph-(v-o.y0)/(o.y1-o.y0)*ph;
+  x.font='13px Inter,sans-serif';x.fillStyle=css('--mute');x.strokeStyle=css('--line');x.lineWidth=1;
+  for(let v=o.y0;v<=o.y1+1e-6;v+=o.ys){x.beginPath();x.moveTo(L,Y(v));x.lineTo(w-R,Y(v));x.stroke();x.textAlign='right';x.fillText(fmt(v),L-6,Y(v)+4)}
+  const xs=w<520?6:3;x.textAlign='center';for(let v=o.x0;v<=o.x1;v+=xs)x.fillText(v+':00',X(v),h-8);
+  if(o.y0<0){x.strokeStyle=css('--ink');x.beginPath();x.moveTo(L,Y(0));x.lineTo(w-R,Y(0));x.stroke()}
+  return{X,Y,L,R,T,B,pw,ph}}
+function line(x,pts,X,Y,col,wd,dash,alpha){x.save();x.globalAlpha=alpha||1;x.strokeStyle=col;x.lineWidth=wd;x.setLineDash(dash||[]);x.lineJoin='round';x.beginPath();pts.forEach((p,i)=>i?x.lineTo(X(p[0]),Y(p[1])):x.moveTo(X(p[0]),Y(p[1])));x.stroke();x.restore()}
+function area(x,pts,X,Y,col,alpha){x.save();x.globalAlpha=alpha;x.fillStyle=col;x.beginPath();x.moveTo(X(pts[0][0]),Y(0));pts.forEach(p=>x.lineTo(X(p[0]),Y(p[1])));x.lineTo(X(pts[pts.length-1][0]),Y(0));x.fill();x.restore()}
+
+/* tabs, with #duck #game #quiz links */
+function showTab(id){if(!['duck','game','quiz'].includes(id))id='duck';
+  document.querySelectorAll('nav button').forEach(o=>o.setAttribute('aria-selected',o.dataset.tab===id));
+  document.querySelectorAll('section').forEach(s=>s.classList.toggle('show',s.id===id));
+  drawDuck();drawGame();}
+document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{try{history.replaceState(null,'','#'+b.dataset.tab)}catch(e){}showTab(b.dataset.tab)}));
+window.addEventListener('hashchange',()=>showTab(location.hash.slice(1)));
+
+/* ---------- 1. Duck curve ---------- */
+const sS=document.getElementById('sSolar'),sW=document.getElementById('sWind'),sF=document.getElementById('sFleet');
+function netAt(h,S,W){return interp(LOAD,h)-S*solarShape(h)-W*windShape(h)}
+function drawDuck(){
+  const S=+sS.value,W=+sW.value,F=+sF.value;
+  document.getElementById('vSolar').textContent=S+' MW';document.getElementById('vWind').textContent=W+' MW';document.getElementById('vFleet').textContent=F+' MW/h';
+  const hs=[];for(let h=0;h<=24;h+=0.25)hs.push(h);
+  const net=hs.map(h=>[h,netAt(h,S,W)]);
+  const hourly=[];for(let h=0;h<=24;h++)hourly.push(netAt(h,S,W));
+  const ramps=[];for(let h=0;h<24;h++)ramps.push(hourly[h+1]-hourly[h]);
+  const mx=Math.max(...ramps),bad=ramps.filter(r=>r>F).length;
+  document.getElementById('kMax').textContent=fmt(mx)+' MW/h';
+  document.getElementById('kEve').textContent='+'+fmt(hourly[18]-hourly[15])+' MW';
+  document.getElementById('kMin').textContent=fmt(Math.min(...net.map(p=>p[1])))+' MW';
+  const kb=document.getElementById('kBad');kb.textContent=bad;kb.style.color=bad?css('--bad'):css('--ok');
+  const c=document.getElementById('cDuck');if(!c.offsetParent)return;
+  const {x,w,h}=prep(c);const ymin=Math.min(0,Math.floor(Math.min(...net.map(p=>p[1]))/200)*200);
+  const A=axes(x,w,h,{x0:0,x1:24,y0:ymin,y1:1200,ys:200});
+  area(x,hs.map(t=>[t,S*solarShape(t)]),A.X,A.Y,css('--sun'),.35);
+  line(x,hs.map(t=>[t,W*windShape(t)]),A.X,A.Y,css('--wind'),2);
+  line(x,hs.map(t=>[t,interp(LOAD,t)]),A.X,A.Y,css('--ink'),2.5);
+  line(x,net,A.X,A.Y,css('--net'),5);
+  if(S>=300){const t=17,y=netAt(t,S,W);x.fillStyle=css('--net');x.font='bold 15px Inter,sans-serif';x.textAlign='right';x.fillText('steep "neck" →',A.X(t)-10,A.Y(y));
+    let tm=12;x.textAlign='center';x.fillText('belly',A.X(tm),A.Y(netAt(tm,S,W))+22)}
+  const c2=document.getElementById('cRamp'),r=prep(c2),x2=r.x;
+  const B=axes(x2,r.w,r.h,{x0:0,x1:24,y0:-400,y1:400,ys:200});
+  const bw=B.pw/24*0.7;
+  ramps.forEach((v,i)=>{x2.fillStyle=v<0?css('--mute'):(v>F?css('--bad'):css('--wind'));const y0=B.Y(0),y1=B.Y(Math.max(-400,Math.min(400,v)));x2.fillRect(B.X(i+0.5)-bw/2,Math.min(y0,y1),bw,Math.abs(y1-y0))});
+  x2.setLineDash([6,4]);x2.strokeStyle=css('--bad');x2.lineWidth=2;x2.beginPath();x2.moveTo(B.L,B.Y(F));x2.lineTo(r.w-B.R,B.Y(F));x2.stroke();x2.setLineDash([]);
+  x2.fillStyle=css('--bad');x2.textAlign='left';x2.font='bold 13px Inter,sans-serif';x2.fillText('fleet limit '+F,B.L+6,B.Y(F)-6);
+}
+[sS,sW,sF].forEach(e=>e.addEventListener('input',drawDuck));
+document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>{sS.value=b.dataset.preset;drawDuck()}));
+
+function drawGame(){}
+/* ---------- 3. Ramp challenge ---------- */
+const Q=[
+ {lv:'Warm-up',q:'What does <b>ramping</b> mean for a power plant?',o:['Starting the plant for the first time','Changing its output up or down over time','Storing energy in the transmission lines','Connecting it to a neighbouring grid'],c:1,s:'Ramping is changing output. The ramp rate is how fast: ΔP ÷ Δt, in MW/min or MW/h.'},
+ {lv:'Warm-up',q:'Net load is equal to…',o:['Load + Solar + Wind','Load − Solar − Wind','Solar + Wind − Load','Load ÷ (Solar + Wind)'],c:1,s:'Net load is what the controllable plants (gas, coal, hydro, storage) must still supply after solar and wind.'},
+ {lv:'Easy',q:'Generation becomes <b>greater</b> than demand. What happens to grid frequency?',o:['It rises above 60 Hz','It falls below 60 Hz','It stays exactly at 60 Hz','It drops to zero'],c:0,s:'Extra energy speeds up the spinning generators, so frequency rises. Too little generation makes it fall.'},
+ {lv:'Easy',q:'Which resource can ramp the <b>fastest</b>?',o:['Nuclear plant','Coal plant','Combined-cycle gas','Battery storage'],c:3,s:'A battery reaches full power in under a second. Coal and nuclear are the slowest.'},
+ {lv:'Easy',q:'Load is 900 MW, solar gives 300 MW and wind gives 100 MW. What is the net load?',o:['1300 MW','600 MW','500 MW','800 MW'],c:2,s:'900 − 300 − 100 = <b>500 MW</b>.'},
+ {lv:'Medium',q:'Why does the duck curve’s evening “neck” get steeper as we add more solar?',o:['Solar panels heat up in the evening','Solar output falls just as demand rises','Wind always stops at sunset','Coal plants shut down at night'],c:1,s:'People come home (load up) while the sun sets (solar down). Both push net load up at the same time.'},
+ {lv:'Medium',q:'What is the main problem in the duck’s “belly” around noon?',o:['Net load is at its daily peak','Net load is very low, so there can be too much power','Wind farms must shut down','Batteries are empty'],c:1,s:'Solar covers most of the demand. Slow plants can’t go below their minimum, so extra solar must be stored or curtailed.'},
+ {lv:'Medium',q:'A unit ramps at 4 MW per minute. How much can it increase its output in 30 minutes?',o:['34 MW','120 MW','240 MW','7.5 MW'],c:1,s:'4 × 30 = <b>120 MW</b>.'},
+ {lv:'Hard',q:'A fast unit ramps 10 MW/min. It is at 95 MW and its maximum is 100 MW. How much can it add in 10 minutes?',o:['100 MW','10 MW','5 MW','0 MW'],c:2,s:'Speed allows 100 MW, but only 100 − 95 = <b>5 MW</b> of headroom is left. Up = min(speed × time, headroom).'},
+ {lv:'Hard',q:'What does <b>curtailment</b> mean?',o:['Deliberately reducing solar or wind output','Disconnecting customers during a fault','Charging a battery at night','Raising the grid frequency'],c:0,s:'Curtailment throws away some renewable energy when there is too much. It can also be used to “pre-ramp” thermal plants before sunset.'},
+ {lv:'Challenge',q:'How should a battery be used to flatten the duck curve?',o:['Charge in the evening, discharge at noon','Charge at noon, discharge in the evening','Stay full all day as a backup only','Discharge only at night'],c:1,s:'Charging at noon soaks up extra solar (the belly); discharging in the evening covers the steep climb (the neck).'},
+ {lv:'Challenge',q:'The net load must rise 240 MW in one hour. The online plants can ramp 200 MW in that hour. What is true?',o:['No problem: 200 is enough','40 MW must come from storage, a peaker or demand response','The frequency will rise','The plants should ramp down'],c:1,s:'Ramp available (200) is less than ramp needed (240), so 40 MW must come from a flexible resource.'}
+];
+const lvCol={'Warm-up':'#1f8a4c','Easy':'#13807a','Medium':'#b7791f','Hard':'#2f6690','Challenge':'#c2410c'};
+let qi=0,qt=45,qtm=null;const sc={A:0,B:0};
+function renderQ(){const q=Q[qi];stopT();qt=45;$('qT').textContent='0:45';
+  let h=`<span class="badge" style="background:${lvCol[q.lv]}">${q.lv}</span><div class="qtext"><b>Q${qi+1}.</b> ${q.q}</div>`;
+  if(q.t)h+=`<div style="overflow-x:auto"><table class="qtable">${q.t.map((r,i)=>'<tr>'+r.map(c=>i?`<td>${c}</td>`:`<th>${c}</th>`).join('')+'</tr>').join('')}</table></div>`;
+  if(q.o)h+=`<div class="opts">${q.o.map((o,i)=>`<button data-o="${i}">${String.fromCharCode(65+i)}. ${o}</button>`).join('')}</div>`;
+  h+=`<div class="sol" id="qSol"><b>Answer: ${q.o?String.fromCharCode(65+q.c)+'. '+q.o[q.c]:q.a}</b><br>${q.s}</div>`;
+  $('qCard').innerHTML=h;$('qPos').textContent=`Question ${qi+1} of ${Q.length}`;
+  $('qCard').querySelectorAll('[data-o]').forEach(b=>b.addEventListener('click',()=>{const ok=+b.dataset.o===q.c;b.classList.add(ok?'right':'wrong');if(ok)reveal()}));}
+function reveal(){$('qSol').classList.add('show');stopT();const q=Q[qi];if(q.o)$('qCard').querySelector(`[data-o="${q.c}"]`).classList.add('right')}
+function stopT(){clearInterval(qtm);qtm=null;$('qTB').textContent='Start timer'}
+$('qTB').addEventListener('click',()=>{if(qtm){stopT();return}$('qTB').textContent='Pause';qtm=setInterval(()=>{qt--;$('qT').textContent=Math.floor(qt/60)+':'+String(qt%60).padStart(2,'0');if(qt<=0){stopT();$('qT').textContent='Time!'}},1000)});
+$('qRev').addEventListener('click',reveal);
+$('qNext').addEventListener('click',()=>{qi=Math.min(Q.length-1,qi+1);renderQ()});
+$('qPrev').addEventListener('click',()=>{qi=Math.max(0,qi-1);renderQ()});
+document.querySelectorAll('[data-pt]').forEach(b=>b.addEventListener('click',()=>{const [t,p]=b.dataset.pt.split(',');sc[t]+=+p;$('s'+t).textContent=sc[t]}));
+
+const ro=new ResizeObserver(()=>{drawDuck();drawGame()});ro.observe(document.body);
+renderQ();showTab(location.hash.slice(1));
+}
+</script>
+</body>
+</html>

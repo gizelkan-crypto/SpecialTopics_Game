@@ -70,6 +70,7 @@ td.n{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;white-sp
 <div id="app" class="hide">
 <header>
   <h1>Grid Operator · Live leaderboard</h1>
+  <nav style="display:flex;gap:14px;font-weight:600"><a href="play.html" target="_blank" style="color:#c9d4e3">Game ↗</a><a href="lecture.html" target="_blank" style="color:#c9d4e3">Lecture tools ↗</a></nav>
   <div class="status"><span class="dot" id="dot"></span><span id="stat">Connecting…</span></div>
 </header>
 <main>
@@ -86,11 +87,13 @@ td.n{text-align:right;font-weight:800;font-variant-numeric:tabular-nums;white-sp
     </div>
     <div class="card" style="margin-top:20px">
       <h3>Game settings</h3>
-      <p style="color:var(--mute);font-size:14px;margin:6px 0 12px">Choose which levels players can open and how long a round lasts, then press Apply. Players who open the game after that get these settings.</p>
+      <p style="color:var(--mute);font-size:14px;margin:6px 0 12px">Choose which levels players can open, the round time, and whether players may pick their own time. Press Apply. Players who open or reload the game after that get these settings.</p>
       <div style="font-weight:700;margin-bottom:6px">Open levels</div>
       <div class="btns" id="lvBtns"><button data-lv="1">Level 1 · no solar</button><button data-lv="2">Level 2 · some solar</button><button data-lv="3" class="on">Level 3 · lots of solar</button></div>
       <div style="font-weight:700;margin:14px 0 6px">Round time</div>
       <div class="btns" id="tBtns"><button data-t="30">30 s</button><button data-t="45" class="on">45 s</button><button data-t="60">60 s</button><button data-t="90">90 s</button><button data-t="120">120 s</button></div>
+      <div style="font-weight:700;margin:14px 0 6px">Time / speed</div>
+      <div class="btns" id="fBtns"><button data-f="0" class="on">🔒 Locked: everyone gets the time above</button><button data-f="1">🔓 Players choose (30–90 s)</button></div>
       <div class="btns" style="margin-top:16px;align-items:center"><button class="hot" id="apply">Apply settings</button><span id="cfgNow" style="color:var(--mute);font-weight:600"></span></div>
     </div>
   </div>
@@ -176,16 +179,17 @@ function showResults(){
 }
 $('newRound').addEventListener('click',()=>{store.set('rampRound',String(Math.floor(Date.now()/1000)));players.clear();lastNew='';render();connect()});
 $('showRes').addEventListener('click',showResults);
-let cfg={lv:[3],t:45};
-function paintCfg(){document.querySelectorAll('#lvBtns [data-lv]').forEach(b=>b.classList.toggle('on',cfg.lv.includes(+b.dataset.lv)));document.querySelectorAll('#tBtns [data-t]').forEach(b=>b.classList.toggle('on',+b.dataset.t===cfg.t))}
-function showNow(prefix){$('cfgNow').textContent=prefix+'Level '+cfg.lv.join(', ')+' · '+cfg.t+' s'}
+let cfg={lv:[3],t:45,tFree:false};
+function paintCfg(){document.querySelectorAll('#lvBtns [data-lv]').forEach(b=>b.classList.toggle('on',cfg.lv.includes(+b.dataset.lv)));document.querySelectorAll('#tBtns [data-t]').forEach(b=>b.classList.toggle('on',+b.dataset.t===cfg.t));document.querySelectorAll('#fBtns [data-f]').forEach(b=>b.classList.toggle('on',(+b.dataset.f===1)===cfg.tFree))}
+function showNow(prefix){$('cfgNow').textContent=prefix+'Level '+cfg.lv.join(', ')+' · '+(cfg.tFree?'players choose time':cfg.t+' s, locked')}
 document.querySelectorAll('#lvBtns [data-lv]').forEach(b=>b.addEventListener('click',()=>{const n=+b.dataset.lv;cfg.lv=cfg.lv.includes(n)?cfg.lv.filter(x=>x!==n):[...cfg.lv,n].sort();if(!cfg.lv.length)cfg.lv=[n];paintCfg();$('cfgNow').textContent='Not applied yet'}));
 document.querySelectorAll('#tBtns [data-t]').forEach(b=>b.addEventListener('click',()=>{cfg.t=+b.dataset.t;paintCfg();$('cfgNow').textContent='Not applied yet'}));
+document.querySelectorAll('#fBtns [data-f]').forEach(b=>b.addEventListener('click',()=>{cfg.tFree=b.dataset.f==='1';paintCfg();$('cfgNow').textContent='Not applied yet'}));
 $('apply').addEventListener('click',async()=>{$('cfgNow').textContent='Applying…';
-  for(let i=0;i<3;i++){try{const r=await fetch('https://ntfy.sh/'+TOPIC+'-cfg',{method:'POST',body:JSON.stringify({lv:cfg.lv,t:cfg.t,ts:Date.now()})});if(r.ok){showNow('✓ Live: ');return}}catch(e){}await new Promise(r=>setTimeout(r,1200))}
+  for(let i=0;i<3;i++){try{const r=await fetch('https://ntfy.sh/'+TOPIC+'-cfg',{method:'POST',body:JSON.stringify({lv:cfg.lv,t:cfg.t,tFree:cfg.tFree,ts:Date.now()})});if(r.ok){showNow('✓ Live: ');return}}catch(e){}await new Promise(r=>setTimeout(r,1200))}
   $('cfgNow').textContent='Could not apply. Check the internet connection.'});
 (async()=>{try{const r=await fetch('https://ntfy.sh/'+TOPIC+'-cfg/json?poll=1&since=24h');const ls=(await r.text()).trim().split('\n').filter(Boolean);
-  for(let i=ls.length-1;i>=0;i--){try{const m=JSON.parse(ls[i]);if(m.event==='message'){const c=JSON.parse(m.message);cfg={lv:(c.lv||[3]).map(Number).filter(n=>n>=1&&n<=3),t:Number(c.t)||45};if(!cfg.lv.length)cfg.lv=[3];break}}catch(e){}}}catch(e){}
+  for(let i=ls.length-1;i>=0;i--){try{const m=JSON.parse(ls[i]);if(m.event==='message'){const c=JSON.parse(m.message);cfg={lv:(c.lv||[3]).map(Number).filter(n=>n>=1&&n<=3),t:Number(c.t)||45,tFree:!!c.tFree};if(!cfg.lv.length)cfg.lv=[3];break}}catch(e){}}}catch(e){}
   paintCfg();showNow('Current: ')})();
 $('closeRes').addEventListener('click',()=>$('results').classList.add('hide'));
 document.addEventListener('keydown',e=>{if(e.key==='Escape')$('results').classList.add('hide')});

@@ -66,6 +66,15 @@ summary{font-weight:700;cursor:pointer}
 .seg5 button{font-size:15px}
 .socbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:5px}.socbar div{height:100%;background:var(--wind);width:25%;transition:width .2s}
 #pk{width:100%}
+.gauge{position:relative;height:34px;border-radius:8px;background:#eef2f7;overflow:hidden;margin:4px 0 2px}
+.gauge .min{position:absolute;left:0;top:0;bottom:0;background:repeating-linear-gradient(45deg,#dfe5ee 0 6px,#eef2f7 6px 12px)}
+.gauge .now{position:absolute;left:0;top:0;bottom:0;background:var(--thermal);transition:width .25s}
+.gauge .mk{position:absolute;top:-2px;bottom:-2px;width:4px;margin-left:-2px;border-radius:2px;transition:left .25s}
+.gauge .tg{background:var(--ink)}.gauge .nd{background:var(--net)}
+.gkey{display:flex;justify-content:space-between;gap:6px;font-size:12px;font-weight:600;color:var(--mute);margin-bottom:6px;flex-wrap:wrap}
+.gkey i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+input.sl{width:100%;height:34px;accent-color:var(--ink);margin:2px 0 6px}
+.tsel{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
 #pk.on{background:var(--net);border-color:var(--net)}
 /* result */
 .overlay{position:fixed;inset:0;background:rgba(8,18,32,.72);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
@@ -91,9 +100,10 @@ summary{font-weight:700;cursor:pointer}
     <label class="f" for="name">Your name</label>
     <input id="name" class="name" maxlength="20" autocomplete="off" placeholder="e.g. Sara A.">
     <div id="lvWrap"><div class="lab">Level</div><div class="lvls" id="lvls"></div></div>
+    <div id="tWrap" style="display:none"><div class="lab">Round time</div><div class="tsel" id="tsel"></div></div>
     <details id="howto"><summary>How to play (controls)</summary>
       <table class="help"><tbody>
-        <tr><td>🏭 Plants ▲▼</td><td>Gas/coal output. Moves only 60 MW per step (slow!) and can’t go below 300 MW. Press early.</td></tr>
+        <tr><td>🏭 Plants</td><td>Gas/coal target: drag the slider or press ▲▼. Output moves only 60 MW per step toward the target (slow!) and can’t go below 300 MW. Keep the blue bar on the orange “Need” mark.</td></tr>
         <tr><td>🔋 Battery</td><td>Charge = soaks up extra power. Discharge = adds up to 150 MW fast. Holds 400 MWh.</td></tr>
         <tr><td>☀ Curtail</td><td>Switch off part of the solar when there is too much (noon).</td></tr>
         <tr><td>🔥 Peaker</td><td>Fast backup gas turbine: +150 MW and faster ramping, but it costs points while ON. Use it for the evening climb.</td></tr>
@@ -116,8 +126,11 @@ summary{font-weight:700;cursor:pointer}
     </div>
     <div class="card">
       <div class="kpi"><div>Demand<b id="mL">0</b></div><div>Supply<b id="mS">0</b></div><div>Δ (S−D)<b id="mI">0</b></div></div>
-      <div class="ctl"><div class="lab">🏭 Plants <span id="out">300 → 300 MW</span></div>
-        <div class="sp"><button data-d="-100">▼▼</button><button data-d="-50">▼</button><button data-d="50">▲</button><button data-d="100">▲▲</button></div></div>
+      <div class="ctl"><div class="lab">🏭 Thermal plants <span id="out">300 → 300 MW</span></div>
+        <div class="gauge" id="gg"><div class="min" style="width:24%"></div><div class="now" id="gNow"></div><div class="mk nd" id="gNeed"></div><div class="mk tg" id="gTgt"></div></div>
+        <div class="gkey"><span><i style="background:var(--thermal)"></i>Now <b id="kNow">300</b></span><span><i style="background:var(--ink)"></i>Target <b id="kTgt">300</b></span><span><i style="background:var(--net)"></i>Need <b id="kNeed">300</b></span></div>
+        <input type="range" class="sl" id="sl" min="300" max="1250" step="10" value="300" aria-label="Thermal plant target in MW">
+        <div class="sp"><button data-d="-100">▼▼ 100</button><button data-d="-50">▼ 50</button><button data-d="50">▲ 50</button><button data-d="100">▲▲ 100</button></div></div>
       <div class="ctl"><div class="lab">🔋 Battery <span id="soc">100/400 MWh</span></div>
         <div class="seg3"><button data-b="-1">⬇ Charge</button><button data-b="0" class="on">Idle</button><button data-b="1">⬆ Discharge</button></div>
         <div class="socbar"><div id="socb"></div></div></div>
@@ -135,7 +148,7 @@ summary{font-weight:700;cursor:pointer}
   <div class="pct" id="rPct">0%</div>
   <div class="grade" id="rGrade">FAIL</div>
   <div class="msg" id="rMsg"></div>
-  <div class="stats"><div>Energy mismatch<b id="rMis">0 MWh</b></div><div>Solar curtailed<b id="rCur">0 MWh</b></div><div>Peaker time<b id="rPk">0 h</b></div><div>Blackouts<b id="rShed">0</b></div></div>
+  <div class="stats"><div>Energy mismatch<b id="rMis">0 MWh</b></div><div>Solar curtailed<b id="rCur">0 MWh</b></div><div>Time balanced<b id="rOk">0%</b></div><div>Blackouts<b id="rShed">0</b></div></div>
   <div class="sent" id="rSent">Sending your score…</div>
   <button id="again" class="big">Play again</button>
 </div></div>
@@ -153,7 +166,7 @@ const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim
 const fmt=n=>Math.round(n).toLocaleString('en-US');
 const sg=n=>(n>0?'+':n<0?'−':'')+fmt(Math.abs(n));
 const interp=h=>{const i=Math.floor(h)%24,j=(i+1)%24,f=h-Math.floor(h);return LOAD[i]*(1-f)+LOAD[j]*f};
-let cfg={lv:[3],t:45},L=LEVELS[3],LV=3,TICK=45000/STEPS;
+let cfg={lv:[3],t:45,tFree:false},L=LEVELS[3],LV=3,TSEL=45,TICK=45000/STEPS;
 const solarK=h=>{let k=Math.max(0,Math.sin(Math.PI*(h-6)/12));if(L.cloud&&h>=13.75&&h<14.5)k*=.55;return k};
 const wind=h=>L.W*(1+.25*Math.cos(2*Math.PI*(h-2)/24));
 const net=h=>interp(h)-L.S*solarK(h)-wind(h);
@@ -165,9 +178,12 @@ try{$('name').value=localStorage.getItem('rampName')||''}catch(e){}
 /* settings: URL (?lv=1,3&t=60) > host settings > default */
 function applyCfg(c){
   const lv=(Array.isArray(c.lv)?c.lv:[c.lv]).map(Number).filter(n=>LEVELS[n]);
-  cfg={lv:lv.length?lv.sort():[3],t:Math.max(15,Math.min(180,Number(c.t)||45))};
+  cfg={lv:lv.length?lv.sort():[3],t:Math.max(15,Math.min(180,Number(c.t)||45)),tFree:!!c.tFree};
   if(!cfg.lv.includes(LV))LV=cfg.lv[cfg.lv.length-1];
-  $('metaT').textContent='⏱ '+cfg.t+' s';
+  TSEL=cfg.t;$('metaT').textContent='⏱ '+(cfg.tFree?'you choose':cfg.t+' s');
+  $('tWrap').style.display=cfg.tFree?'block':'none';const ts=$('tsel');ts.textContent='';
+  [30,45,60,90].forEach(v=>{const b=document.createElement('button');b.textContent=v+' s';b.classList.toggle('on',v===TSEL);b.addEventListener('click',()=>{TSEL=v;ts.querySelectorAll('button').forEach(o=>o.classList.toggle('on',o===b))});ts.appendChild(b)});
+  if(cfg.tFree&&![30,45,60,90].includes(TSEL)){TSEL=45;ts.children[1].classList.add('on')}
   const box=$('lvls');box.textContent='';
   [1,2,3].forEach(n=>{const b=document.createElement('button');b.dataset.lv=n;b.disabled=!cfg.lv.includes(n);b.classList.toggle('on',n===LV);
     b.innerHTML=LEVELS[n].name+'<small>'+LEVELS[n].sub+(b.disabled?' · 🔒':'')+'</small>';
@@ -176,7 +192,7 @@ function applyCfg(c){
 }
 (async function loadCfg(){
   const q=new URLSearchParams(location.search);
-  if(q.get('lv')||q.get('t')){applyCfg({lv:(q.get('lv')||'3').split(','),t:q.get('t')});return}
+  if(q.get('lv')||q.get('t')){applyCfg({lv:(q.get('lv')||'3').split(','),t:q.get('t'),tFree:q.get('free')==='1'});return}
   applyCfg(cfg);
   try{const r=await fetch('https://ntfy.sh/'+TOPIC+'-cfg/json?poll=1&since=24h');const txt=await r.text();
     const lines=txt.trim().split('\n').filter(Boolean);
@@ -184,11 +200,11 @@ function applyCfg(c){
   }catch(e){}
 })();
 
-function grade(pen){const p=Math.max(0,Math.min(100,Math.round(100-pen/10)));
-  const g=p>=90?['A','A · Excellent','#1f8a4c','Congratulations! You kept the lights on like a pro.']:
-          p>=80?['B','B · Good','#13807a','Great job! Just a few wobbles.']:
-          p>=70?['C','C · Fair','#b7791f','Not bad. Some neighbourhoods flickered.']:
-          p>=60?['D','D · Very bad','#d9480f','Very bad. Blackouts in parts of the city.']:
+function grade(){const base=st.n?st.credit/st.n*100:0,p=Math.max(0,Math.min(100,Math.round(base-2*st.shed-0.1*st.pkn)));
+  const g=p>=85?['A','A · Excellent','#1f8a4c','Congratulations! You kept the lights on like a pro.']:
+          p>=70?['B','B · Good','#13807a','Great job! Just a few wobbles.']:
+          p>=55?['C','C · Fair','#b7791f','Not bad. Some neighbourhoods flickered.']:
+          p>=40?['D','D · Very bad','#d9480f','Very bad. Blackouts in parts of the city.']:
                 ['F','FAIL','#c62828','FAIL. The grid collapsed. Try again!'];
   return{p,l:g[0],t:g[1],c:g[2],m:g[3]}}
 
@@ -211,9 +227,9 @@ function draw(){
 function setCur(v){st.curPct=v;$('curv').textContent=v+'%';document.querySelectorAll('[data-c]').forEach(b=>b.classList.toggle('on',+b.dataset.c===v))}
 function setBat(v){st.b=v;document.querySelectorAll('[data-b]').forEach(b=>b.classList.toggle('on',+b.dataset.b===v))}
 function reset(){
-  L=LEVELS[LV];TICK=cfg.t*1000/STEPS;
-  st={t:T0,step:0,disp:Math.max(G.PMIN,net(T0)),set:300,pk:false,b:0,soc:100,curPct:0,pen:0,mis:0,cur:0,pkh:0,red:0,shed:0,lastBat:0};
-  st.set=Math.max(300,Math.round(st.disp/50)*50);trace=[];
+  L=LEVELS[LV];TICK=(cfg.tFree?TSEL:cfg.t)*1000/STEPS;
+  st={t:T0,step:0,disp:Math.max(G.PMIN,net(T0)),set:300,pk:false,b:0,soc:100,curPct:0,credit:0,n:0,pkn:0,ok:0,mis:0,cur:0,pkh:0,red:0,shed:0,lastBat:0,need:0};
+  st.set=Math.max(300,Math.round(st.disp/50)*50);st.need=net(T0);trace=[];
   setCur(0);setBat(0);$('pk').textContent='🔥 Peaker OFF';$('pk').classList.remove('on');
   document.querySelectorAll('[data-c]').forEach(b=>b.disabled=L.S===0);
   $('lvTag').textContent=L.name+' · '+L.sub;
@@ -227,8 +243,9 @@ function step(){
   let bat=st.b*G.B_P;if(bat>0)bat=Math.min(bat,st.soc/DT);if(bat<0)bat=-Math.min(-bat,(G.B_E-st.soc)/DT);st.soc-=bat*DT;st.lastBat=bat;
   const sup=st.disp+sol+w+Math.max(0,bat),dem=load+Math.max(0,-bat),imb=sup-dem;
   st.t=t;st.step++;st.mis+=Math.abs(imb)*DT;st.cur+=cur*DT;if(st.pk)st.pkh+=DT;
-  st.pen+=Math.abs(imb)*DT*.4+cur*DT*.03+(st.pk?2:0);
-  if(Math.abs(imb)>125){st.red++;if(st.red>=3){st.shed++;st.pen+=100;st.red=0;flash('⚡ BLACKOUT! f out of limits too long','Fix Δ now!')}}else st.red=0;
+  st.credit+=Math.max(0,1-Math.abs(imb)/400);st.n++;if(st.pk)st.pkn++;if(Math.abs(imb)<50)st.ok++;
+  st.need=load+Math.max(0,-bat)-sol-w-Math.max(0,bat);
+  if(Math.abs(imb)>125){st.red++;if(st.red>=3){st.shed++;st.red=0;flash('⚡ BLACKOUT! f out of limits too long','Fix Δ now!')}}else st.red=0;
   trace.push({t,net:load-sa-w,disp:st.disp});
   ui(imb,{load:dem,sup});draw();
   if(st.step>=STEPS)finish();
@@ -254,7 +271,7 @@ function ui(imb,m){
   $('nd').style.left=((fc-59)/2*100)+'%';
   $('ck').textContent=hhmm(st.t);
   const left=Math.max(0,Math.ceil((STEPS-st.step)*TICK/1000));$('tm').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
-  $('out').textContent=fmt(st.disp)+' → '+st.set+' MW'+(st.pk?' 🔥':'');
+  paintPlant();
   $('soc').textContent=fmt(st.soc)+'/400 MWh';$('socb').style.width=(st.soc/G.B_E*100)+'%';
   $('mL').textContent=fmt(m.load);$('mS').textContent=fmt(m.sup);$('mI').textContent=sg(imb);
   $('mI').style.color=Math.abs(imb)<50?css('--ok'):Math.abs(imb)<125?css('--warn'):css('--bad');
@@ -263,12 +280,12 @@ function ui(imb,m){
 }
 function finish(){
   clearInterval(timer);timer=null;
-  const g=grade(st.pen),name=$('name').value.trim();
+  const g=grade(),name=$('name').value.trim();
   $('rName').textContent=name+' · '+L.name;$('rPct').textContent=g.p+'%';$('rPct').style.color=g.c;
   $('rGrade').textContent=g.t;$('rGrade').style.color=g.c;$('rMsg').textContent=g.m;
-  $('rMis').textContent=fmt(st.mis)+' MWh';$('rCur').textContent=fmt(st.cur)+' MWh';$('rPk').textContent=st.pkh+' h';$('rShed').textContent=st.shed;
+  $('rMis').textContent=fmt(st.mis)+' MWh';$('rCur').textContent=fmt(st.cur)+' MWh';$('rOk').textContent=Math.round(st.ok/Math.max(1,st.n)*100)+'%';$('rShed').textContent=st.shed;
   $('res').classList.add('show');if(g.l==='A')confetti();
-  send({n:name,s:g.p,g:g.l,lv:LV,t:cfg.t,id:pid,ts:Date.now()});
+  send({n:name,s:g.p,g:g.l,lv:LV,t:cfg.tFree?TSEL:cfg.t,id:pid,ts:Date.now()});
 }
 async function send(m){
   const el=$('rSent');el.textContent='Sending your score…';
@@ -293,7 +310,13 @@ function start(){
 $('startBtn').addEventListener('click',start);
 $('name').addEventListener('keydown',e=>{if(e.key==='Enter')start()});
 $('again').addEventListener('click',()=>{$('res').classList.remove('show');$('game').classList.remove('show');$('join').classList.add('show')});
-const setSP=v=>{const mx=G.PMAX+(st.pk?G.PK_CAP:0);st.set=Math.max(300,Math.min(mx,v));$('out').textContent=fmt(st.disp)+' → '+st.set+' MW'+(st.pk?' 🔥':'')};
+const GMAX=1250,pc=v=>Math.max(0,Math.min(100,v/GMAX*100))+'%';
+function paintPlant(){if(!st)return;$('out').textContent=fmt(st.disp)+' → '+st.set+' MW'+(st.pk?' 🔥':'');
+  $('gNow').style.width=pc(st.disp);$('gTgt').style.left=pc(st.set);$('gNeed').style.left=pc(st.need||st.disp);
+  $('kNow').textContent=fmt(st.disp);$('kTgt').textContent=st.set;$('kNeed').textContent=fmt(st.need||st.disp);
+  const sl=$('sl');sl.max=G.PMAX+(st.pk?G.PK_CAP:0);if(document.activeElement!==sl)sl.value=st.set}
+const setSP=v=>{const mx=G.PMAX+(st.pk?G.PK_CAP:0);st.set=Math.max(300,Math.min(mx,Math.round(v/10)*10));paintPlant()};
+$('sl').addEventListener('input',e=>setSP(+e.target.value));
 document.querySelectorAll('[data-d]').forEach(b=>b.addEventListener('click',()=>setSP(st.set+ +b.dataset.d)));
 document.querySelectorAll('[data-c]').forEach(b=>b.addEventListener('click',()=>setCur(+b.dataset.c)));
 document.querySelectorAll('[data-b]').forEach(b=>b.addEventListener('click',()=>setBat(+b.dataset.b)));

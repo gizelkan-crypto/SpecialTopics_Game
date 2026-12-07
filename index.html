@@ -2,257 +2,327 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Ramp It Up · Lecture games</title>
-<meta name="claude:search" content="Classroom games for teaching renewable integration and generation ramping in power systems. Students explore how solar reshapes the net load into a duck curve, play grid operator by ramping generators to keep frequency at 60 Hz, and compete in a team quiz of ramping calculations. Map-like palette with live charts.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Grid Operator · Ramp It Up</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE: lively classroom control room, clear for a projector
-   IDEA: a grid operator's console: the day's load chart is the map you steer by
-   PICTURE: big live net-load chart with the "duck" and the operator's trace on it
-   COLOUR and TYPE: survey-map palette: land ground, sea band, magenta net load, amber solar; Overpass
-   LAYOUT: tabs across the top, each tab one console: chart large, controls beside or below */
-:root{color-scheme:light dark;--bg:light-dark(#f6f7f9,#0b1626);--panel:light-dark(#ffffff,#13223a);--sea:light-dark(#e6ecf4,#1a2d4a);--ink:light-dark(#0b2545,#e9eef6);--mute:light-dark(#4a5a70,#a3b1c6);--line:light-dark(#d8dee8,#26395a);--net:#e07a1f;--sun:#e8a92c;--wind:#13807a;--thermal:#2f6690;--ok:#1f8a4c;--warn:#d98a00;--bad:#c62828}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#0b2545;--mute:#4a5a70;--line:#d8dee8;--net:#e07a1f;--sun:#e8a92c;--wind:#13807a;--thermal:#2f6690;--ok:#1f8a4c;--warn:#d98a00;--bad:#c62828;--tint:#e6ecf4}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Archivo,Inter,sans-serif;line-height:1.08;text-wrap:balance;margin:0}
-button,input,select{font:inherit}
-button{min-height:44px;padding:8px 16px;border-radius:10px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);font-weight:600;cursor:pointer}
-button:focus-visible,input:focus-visible{outline:3px solid var(--net);outline-offset:2px}
-button.on{background:var(--ink);color:var(--bg)}
-.fig{position:relative;min-height:340px}.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;margin:0;line-height:1.1}
+button,input{font:inherit}
+button{min-height:46px;border-radius:12px;border:2px solid var(--ink);background:var(--panel);color:var(--ink);font-weight:700;cursor:pointer;touch-action:manipulation;padding:4px 6px}
+button.on{background:var(--ink);color:#fff}
+button:disabled{opacity:.35;cursor:not-allowed}
+.wrap{max-width:1100px;margin:0 auto;padding:12px}
+.screen{display:none}.screen.show{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px}
+.big{width:100%;min-height:58px;font-size:20px;background:var(--net);border-color:var(--net);color:#fff}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* join */
+.hero{background:var(--ink);color:#fff;border-radius:18px;padding:20px;margin-bottom:12px}
+.hero p{color:#c9d4e3;margin:8px 0 0}
+.hero h1{font-size:30px}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.pill{background:#1f3b63;color:#fff;border-radius:999px;padding:4px 12px;font-weight:700;font-size:14px}
+label.f{display:block;font-weight:700;margin:2px 0 6px}
+input.name{width:100%;font-size:20px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;margin-bottom:12px}
+input.name:focus{outline:3px solid var(--net);border-color:var(--net)}
+.lvls{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.lvls button{min-height:64px;line-height:1.2}
+.lvls small{display:block;font-weight:600;font-size:12px;opacity:.8}
+details{margin:10px 0 14px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fbfcfe}
+summary{font-weight:700;cursor:pointer}
+.help{width:100%;border-collapse:collapse;font-size:14px;margin-top:8px}
+.help td{padding:6px 4px;border-top:1px solid var(--line);vertical-align:top}
+.help td:first-child{font-weight:700;white-space:nowrap;padding-right:10px}
+/* game */
+.top{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.timer{font-family:Archivo,sans-serif;font-size:32px;font-weight:800;background:var(--ink);color:#fff;border-radius:12px;padding:2px 12px;white-space:nowrap}
+.clock{font-weight:700;color:var(--mute);white-space:nowrap;line-height:1.2}
+.clock small{display:block;font-size:12px;font-weight:600}
+.hz{margin-left:auto;font-family:Archivo,sans-serif;font-size:26px;font-weight:800;white-space:nowrap}
+.fbar{position:relative;height:14px;border-radius:7px;background:linear-gradient(90deg,var(--bad) 0 15%,var(--warn) 15% 35%,var(--ok) 35% 65%,var(--warn) 65% 85%,var(--bad) 85%);margin-bottom:8px}
+.needle{position:absolute;top:-5px;width:6px;height:24px;background:var(--ink);border-radius:3px;left:50%;transform:translateX(-50%);transition:left .25s}
+.status{border-radius:12px;padding:8px 12px;margin-bottom:8px;color:#fff;background:var(--ok);display:flex;flex-direction:column;gap:2px;min-height:58px;justify-content:center}
+.status b{font-size:17px}.status span{font-size:15px;font-weight:600}
+.status.over{background:#b7791f}.status.under{background:var(--bad)}.status.ahead{background:var(--thermal)}
+.gl{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:10px}
+@media(max-width:760px){.gl{grid-template-columns:minmax(0,1fr)}}
+.fig{position:relative;height:190px}.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+@media(min-width:761px){.fig{height:360px}}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mute);margin-top:4px}
+.legend i{display:inline-block;width:16px;height:4px;border-radius:2px;vertical-align:middle;margin-right:4px}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.kpi div{background:var(--bg);border-radius:10px;padding:6px 8px;font-size:12px;color:var(--mute)}.kpi b{display:block;color:var(--ink);font-size:17px;white-space:nowrap}
+.ctl{margin-bottom:10px}
+.lab{font-weight:700;margin-bottom:5px;display:flex;justify-content:space-between;gap:8px;font-size:15px}
+.lab span{color:var(--mute);font-weight:600;white-space:nowrap}
+.sp{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:6px}
+.sp button{font-size:18px}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.seg5{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.seg5 button{font-size:15px}
+.socbar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:5px}.socbar div{height:100%;background:var(--wind);width:25%;transition:width .2s}
+#pk{width:100%}
+.gauge{position:relative;height:34px;border-radius:8px;background:#eef2f7;overflow:hidden;margin:4px 0 2px}
+.gauge .min{position:absolute;left:0;top:0;bottom:0;background:repeating-linear-gradient(45deg,#dfe5ee 0 6px,#eef2f7 6px 12px)}
+.gauge .now{position:absolute;left:0;top:0;bottom:0;background:var(--thermal);transition:width .25s}
+.gauge .mk{position:absolute;top:-2px;bottom:-2px;width:4px;margin-left:-2px;border-radius:2px;transition:left .25s}
+.gauge .tg{background:var(--ink)}.gauge .nd{background:var(--net)}
+.gkey{display:flex;justify-content:space-between;gap:6px;font-size:12px;font-weight:600;color:var(--mute);margin-bottom:6px;flex-wrap:wrap}
+.gkey i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+input.sl{width:100%;height:34px;accent-color:var(--ink);margin:2px 0 6px}
+.tsel{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
+#pk.on{background:var(--net);border-color:var(--net)}
+/* result */
+.overlay{position:fixed;inset:0;background:rgba(8,18,32,.72);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.overlay.show{display:flex}
+.modal{background:#fff;border-radius:20px;padding:22px 18px;max-width:440px;width:100%;text-align:center;animation:pop .4s ease}
+@keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+.pct{font-family:Archivo,sans-serif;font-size:72px;font-weight:800;line-height:1}
+.grade{font-family:Archivo,sans-serif;font-size:26px;font-weight:800;margin:6px 0}
+.msg{font-size:18px;margin:6px 0 12px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;font-size:14px;color:var(--mute);margin-bottom:12px}
+.stats div{background:var(--bg);border-radius:10px;padding:8px 10px}.stats b{display:block;color:var(--ink);font-size:16px}
+.sent{font-size:14px;color:var(--mute);margin-bottom:12px}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:11}
 </style>
 </head>
 <body>
-<style>
-header{background:var(--sea);border-bottom:3px solid var(--net);padding:14px max(5vw,16px) 0}
-header h1{font-size:clamp(24px,3vw,34px);font-weight:800}
-header p{margin:4px 0 10px;font-size:15px;color:var(--mute);max-width:70ch}
-nav{display:flex;gap:6px;flex-wrap:wrap}
-nav button{border:0;border-radius:12px 12px 0 0;background:transparent;font-size:17px;padding:10px 18px}
-nav button[aria-selected=true]{background:var(--bg)}
-section{display:none;padding:16px max(5vw,16px) 48px;max-width:1300px;margin:0 auto}
-section.show{display:block}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
-.grid2{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:18px}
-@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
-.lead{font-size:18px;max-width:72ch;margin:0 0 16px}
-.ctl{margin-bottom:16px}.ctl label{display:flex;justify-content:space-between;font-weight:600}
-.ctl input[type=range]{width:100%;height:32px;accent-color:var(--net)}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:14px}
-.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
-.stat b{display:block;font-size:clamp(22px,3vw,30px);font-weight:800;white-space:nowrap}
-.stat span{color:var(--mute);font-size:14px}
-.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:14px;color:var(--mute);margin:8px 0 0}
-.legend i{display:inline-block;width:22px;height:4px;border-radius:2px;vertical-align:middle;margin-right:6px}
-.try{margin-top:14px;padding:12px 14px;border-left:4px solid var(--net);background:var(--panel);border-radius:0 10px 10px 0}
-.try ol{margin:6px 0 0;padding-left:20px}
-</style>
-<header>
-  <h1>Ramp It Up: keeping the grid balanced with lots of solar</h1>
-  <p>Three activities for the lecture on renewable integration and generation ramping. Start with the Duck Curve, play Grid Operator, finish with the Ramp Challenge.</p>
-  <nav role="tablist">
-    <button role="tab" data-tab="duck" aria-selected="true">1 · Duck Curve Explorer</button>
-    <button role="tab" data-tab="game" aria-selected="false">2 · Grid Operator Game</button>
-    <button role="tab" data-tab="quiz" aria-selected="false">3 · Ramp Challenge (teams)</button>
-  </nav>
-</header>
+<div class="wrap">
 
-<section id="duck" class="show">
-  <p class="lead"><b>Net load = Load − Solar − Wind.</b> Conventional plants must supply the net load. Add solar and watch the curve turn into a duck. The steep "neck" in the evening is the ramp the other plants must climb.</p>
-  <div class="grid2">
-    <div>
-      <div class="card"><div class="fig" style="min-height:360px"><canvas id="cDuck"></canvas></div>
-        <div class="legend"><span><i style="background:var(--ink)"></i>Load</span><span><i style="background:var(--sun)"></i>Solar</span><span><i style="background:var(--wind)"></i>Wind</span><span><i style="background:var(--net);height:6px"></i>Net load</span></div>
-      </div>
-      <div class="card" style="margin-top:14px"><h3 style="font-size:18px">Hourly ramp of the net load (MW per hour)</h3>
-        <div class="fig" style="min-height:220px"><canvas id="cRamp"></canvas></div>
-        <div class="legend"><span><i style="background:var(--wind)"></i>Up-ramp the fleet can follow</span><span><i style="background:var(--bad)"></i>Up-ramp too fast for the fleet</span><span><i style="background:var(--mute)"></i>Down-ramp</span></div>
-      </div>
+<section id="join" class="screen show">
+  <div class="hero"><h1>Grid Operator</h1><p>Run the power grid from 10:00 to 21:00. Keep supply = demand so frequency stays at 60 Hz.</p>
+    <div class="meta"><span class="pill" id="metaT">⏱ 45 s</span><span class="pill" id="metaL">Level 3</span></div></div>
+  <div class="card">
+    <label class="f" for="name">Your name</label>
+    <input id="name" class="name" maxlength="20" autocomplete="off" placeholder="e.g. Sara A.">
+    <div id="lvWrap"><div class="lab">Level</div><div class="lvls" id="lvls"></div></div>
+    <div id="tWrap" style="display:none"><div class="lab">Round time</div><div class="tsel" id="tsel"></div></div>
+    <details id="howto"><summary>How to play (controls)</summary>
+      <table class="help"><tbody>
+        <tr><td>🏭 Plants</td><td>Gas/coal target: drag the slider or press ▲▼. Output moves only 60 MW per step toward the target (slow!) and can’t go below 300 MW. Keep the blue bar on the orange “Need” mark.</td></tr>
+        <tr><td>🔋 Battery</td><td>Charge = soaks up extra power. Discharge = adds up to 150 MW fast. Holds 400 MWh.</td></tr>
+        <tr><td>☀ Curtail</td><td>Switch off part of the solar when there is too much (noon).</td></tr>
+        <tr><td>🔥 Peaker</td><td>Fast backup gas turbine: +150 MW and faster ramping, but it costs points while ON. Use it for the evening climb.</td></tr>
+        <tr><td>Δ</td><td>Supply − demand. Keep it near 0. Green = OK, red = blackout risk.</td></tr>
+      </tbody></table>
+    </details>
+    <p id="joinErr" style="color:var(--bad);font-weight:600;min-height:20px;margin:0 0 6px"></p>
+    <button id="startBtn" class="big">Start</button>
+  </div>
+</section>
+
+<section id="game" class="screen">
+  <div class="top"><div class="timer" id="tm">0:45</div><div class="clock"><span id="ck">10:00</span><small id="lvTag">Level 3</small></div><div class="hz" id="hz">60.00 Hz</div></div>
+  <div class="fbar"><div class="needle" id="nd"></div></div>
+  <div class="status" id="st"><b id="stA">✅ Balanced</b><span id="stB">Look ahead ⏩</span></div>
+  <div class="gl">
+    <div class="card" style="padding:8px">
+      <div class="fig"><canvas id="cv"></canvas></div>
+      <div class="legend"><span><i style="background:var(--net);opacity:.35"></i>Net load forecast</span><span><i style="background:var(--net)"></i>Net load</span><span><i style="background:var(--thermal)"></i>Plants (+peaker)</span></div>
     </div>
-    <div>
-      <div class="card">
-        <div class="ctl"><label for="sSolar">Solar capacity <span id="vSolar"></span></label><input type="range" id="sSolar" min="0" max="1000" step="50" value="0"></div>
-        <div class="ctl"><label for="sWind">Wind capacity <span id="vWind"></span></label><input type="range" id="sWind" min="0" max="300" step="25" value="100"></div>
-        <div class="ctl"><label for="sFleet">Fleet ramp limit <span id="vFleet"></span></label><input type="range" id="sFleet" min="100" max="400" step="10" value="200"></div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button data-preset="0">No solar</button><button data-preset="400">Today</button><button data-preset="900">Future</button>
-        </div>
-      </div>
-      <div class="stats">
-        <div class="stat"><b id="kMax"></b><span>Biggest 1-hour up-ramp</span></div>
-        <div class="stat"><b id="kEve"></b><span>Evening ramp 15:00→18:00</span></div>
-        <div class="stat"><b id="kMin"></b><span>Lowest net load (the duck's belly)</span></div>
-        <div class="stat"><b id="kBad"></b><span>Hours the fleet can't follow</span></div>
-      </div>
-      <div class="try"><b>Ask the class</b><ol>
-        <li>With no solar, what is the biggest ramp? Now slide solar to 900 MW.</li>
-        <li>Why is the neck steepest around 17:00–18:00?</li>
-        <li>What happens to the belly at noon? Can a coal plant go that low?</li>
-      </ol></div>
+    <div class="card">
+      <div class="kpi"><div>Demand<b id="mL">0</b></div><div>Supply<b id="mS">0</b></div><div>Δ (S−D)<b id="mI">0</b></div></div>
+      <div class="ctl"><div class="lab">🏭 Thermal plants <span id="out">300 → 300 MW</span></div>
+        <div class="gauge" id="gg"><div class="min" style="width:24%"></div><div class="now" id="gNow"></div><div class="mk nd" id="gNeed"></div><div class="mk tg" id="gTgt"></div></div>
+        <div class="gkey"><span><i style="background:var(--thermal)"></i>Now <b id="kNow">300</b></span><span><i style="background:var(--ink)"></i>Target <b id="kTgt">300</b></span><span><i style="background:var(--net)"></i>Need <b id="kNeed">300</b></span></div>
+        <input type="range" class="sl" id="sl" min="300" max="1250" step="10" value="300" aria-label="Thermal plant target in MW">
+        <div class="sp"><button data-d="-100">▼▼ 100</button><button data-d="-50">▼ 50</button><button data-d="50">▲ 50</button><button data-d="100">▲▲ 100</button></div></div>
+      <div class="ctl"><div class="lab">🔋 Battery <span id="soc">100/400 MWh</span></div>
+        <div class="seg3"><button data-b="-1">⬇ Charge</button><button data-b="0" class="on">Idle</button><button data-b="1">⬆ Discharge</button></div>
+        <div class="socbar"><div id="socb"></div></div></div>
+      <div class="ctl"><div class="lab">☀ Curtail solar <span id="curv">0%</span></div>
+        <div class="seg5" id="curs"><button data-c="0" class="on">0</button><button data-c="25">25</button><button data-c="50">50</button><button data-c="75">75</button><button data-c="100">100</button></div></div>
+      <button id="pk">🔥 Peaker OFF</button>
     </div>
   </div>
 </section>
 
-<style>
-.console{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:18px}
-@media(max-width:900px){.console{grid-template-columns:minmax(0,1fr)}}
-.top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
-.clock{font-size:clamp(28px,4vw,40px);font-weight:800;margin-right:auto;white-space:nowrap}
-.freq{margin:6px 0 12px}
-.fbar{position:relative;height:30px;border-radius:15px;background:linear-gradient(90deg,var(--bad) 0 15%,var(--warn) 15% 35%,var(--ok) 35% 65%,var(--warn) 65% 85%,var(--bad) 85%)}
-.needle{position:absolute;top:-6px;width:6px;height:42px;background:var(--ink);border-radius:3px;left:50%;transform:translateX(-50%);transition:left .3s}
-.fnum{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}
-.fbig{font-size:34px;font-weight:800;white-space:nowrap}
-.mix{width:100%;border-collapse:collapse;font-size:15px}
-.mix td{padding:4px 0;border-bottom:1px solid var(--line)}.mix td:last-child{text-align:right;font-weight:600;white-space:nowrap}
-.warn{min-height:48px;margin:10px 0;padding:10px 12px;border-radius:10px;background:var(--sea);font-weight:600}
-.row{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
-.row button{flex:1}
-.socbar{height:14px;border-radius:7px;background:var(--line);overflow:hidden}.socbar div{height:100%;background:var(--wind);width:25%}
-.overlay{position:fixed;inset:0;background:rgba(10,20,26,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:9}
-.overlay.show{display:flex}
-.modal{background:var(--panel);color:var(--ink);border-radius:16px;padding:24px;max-width:520px;width:100%}
-.modal h2{font-size:32px;margin-bottom:8px}
-.flash{animation:fl .6s 3}@keyframes fl{50%{background:var(--bad);color:#fff}}
-</style>
-<section id="game">
-  <p class="lead"><b>You are the grid operator.</b> 45 seconds, 10:00 to 21:00, lots of solar. Type your name and press Start. Scores go to the class leaderboard.</p>
-  <iframe src="play.html" title="Grid Operator game" style="width:100%;height:960px;border:0;border-radius:14px;background:var(--panel)"></iframe>
-</section>
+</div>
 
-
-<style>
-.qhead{display:flex;flex-wrap:wrap;gap:12px;align-items:stretch;margin-bottom:16px}
-.team{flex:1;min-width:200px;border-radius:14px;padding:12px 16px;color:#fff}
-.team input{background:transparent;border:0;color:#fff;font-weight:800;font-size:20px;width:100%}
-.team b{font-size:44px;line-height:1}
-.qcard{font-size:clamp(18px,2.2vw,24px)}
-.badge{display:inline-block;padding:2px 12px;border-radius:999px;font-size:14px;font-weight:800;color:#fff;margin-bottom:10px}
-.qtext{margin:6px 0 14px;line-height:1.4}
-.qtable{border-collapse:collapse;margin:8px 0 14px;font-size:clamp(15px,1.8vw,19px)}
-.qtable td,.qtable th{border:1px solid var(--line);padding:6px 12px;text-align:right}
-.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
-.opts button{text-align:left;font-size:18px;min-height:56px}
-.opts button.right{background:var(--ok);color:#fff;border-color:var(--ok)}
-.opts button.wrong{background:var(--bad);color:#fff;border-color:var(--bad)}
-.sol{display:none;margin-top:16px;padding:14px 16px;border-radius:12px;background:var(--sea);font-size:18px}
-.sol.show{display:block}
-.timer{font-size:40px;font-weight:800;white-space:nowrap}
-.qnav{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;align-items:center}
-</style>
-<section id="quiz">
-  <p class="lead">Split the room into two teams. Twelve multiple-choice questions on the ideas from today, easy to hard. Each has a 45-second timer. Teams pick A, B, C or D, then click an option or press <b>Reveal</b> and give points.</p>
-  <div class="qhead">
-    <div class="team" style="background:var(--wind)"><input id="tA" value="Team Solar" aria-label="Team A name"><b id="sA">0</b><div class="row"><button data-pt="A,10">+10</button><button data-pt="A,-10">−10</button></div></div>
-    <div class="team" style="background:var(--net)"><input id="tB" value="Team Wind" aria-label="Team B name"><b id="sB">0</b><div class="row"><button data-pt="B,10">+10</button><button data-pt="B,-10">−10</button></div></div>
-    <div class="card" style="text-align:center;min-width:160px"><div>Time</div><div class="timer" id="qT">0:45</div><button id="qTB">Start timer</button></div>
-  </div>
-  <div class="card qcard" id="qCard"></div>
-  <div class="qnav"><button id="qPrev">← Previous</button><button id="qRev" class="on">Reveal answer</button><button id="qNext">Next →</button><span id="qPos" style="color:var(--mute)"></span></div>
-</section>
+<div class="overlay" id="res"><div class="modal">
+  <div style="color:var(--mute);font-weight:600" id="rName"></div>
+  <div class="pct" id="rPct">0%</div>
+  <div class="grade" id="rGrade">FAIL</div>
+  <div class="msg" id="rMsg"></div>
+  <div class="stats"><div>Energy mismatch<b id="rMis">0 MWh</b></div><div>Solar curtailed<b id="rCur">0 MWh</b></div><div>Time balanced<b id="rOk">0%</b></div><div>Blackouts<b id="rShed">0</b></div></div>
+  <div class="sent" id="rSent">Sending your score…</div>
+  <button id="again" class="big">Play again</button>
+</div></div>
+<canvas id="confetti"></canvas>
 
 <script>
 {
+const TOPIC='ramp-it-up-gk-4e9b27c1d8a3';
+const LEVELS={1:{S:0,W:50,cloud:false,name:'Level 1',sub:'No solar'},2:{S:400,W:100,cloud:true,name:'Level 2',sub:'Some solar'},3:{S:800,W:150,cloud:true,name:'Level 3',sub:'Lots of solar'}};
 const LOAD=[620,590,570,560,570,610,680,750,800,830,850,860,860,860,870,890,930,990,1050,1040,980,890,780,690];
-const interp=(a,h)=>{const i=Math.floor(h)%24,j=(i+1)%24,f=h-Math.floor(h);return a[i]*(1-f)+a[j]*f};
-const solarShape=h=>Math.max(0,Math.sin(Math.PI*(h-6)/12));
-const windShape=h=>1+0.25*Math.cos(2*Math.PI*(h-2)/24);
+const T0=10,T1=21,DT=0.25,STEPS=(T1-T0)/DT;
+const G={PMIN:300,PMAX:1100,RAMP:60,PK_CAP:150,PK_RAMP:40,B_P:150,B_E:400};
+const $=id=>document.getElementById(id);
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const fmt=n=>Math.round(n).toLocaleString('en-US');
+const sg=n=>(n>0?'+':n<0?'−':'')+fmt(Math.abs(n));
+const interp=h=>{const i=Math.floor(h)%24,j=(i+1)%24,f=h-Math.floor(h);return LOAD[i]*(1-f)+LOAD[j]*f};
+let cfg={lv:[3],t:45,tFree:false},L=LEVELS[3],LV=3,TSEL=45,TICK=45000/STEPS;
+const solarK=h=>{let k=Math.max(0,Math.sin(Math.PI*(h-6)/12));if(L.cloud&&h>=13.75&&h<14.5)k*=.55;return k};
+const wind=h=>L.W*(1+.25*Math.cos(2*Math.PI*(h-2)/24));
+const net=h=>interp(h)-L.S*solarK(h)-wind(h);
 const hhmm=h=>String(Math.floor(h)).padStart(2,'0')+':'+String(Math.round((h%1)*60)).padStart(2,'0');
+let st,timer=null,trace=[];
+let pid;try{pid=localStorage.getItem('rampPid')||Math.random().toString(36).slice(2,10);localStorage.setItem('rampPid',pid)}catch(e){pid=Math.random().toString(36).slice(2,10)}
+try{$('name').value=localStorage.getItem('rampName')||''}catch(e){}
+
+/* settings: URL (?lv=1,3&t=60) > host settings > default */
+function applyCfg(c){
+  const lv=(Array.isArray(c.lv)?c.lv:[c.lv]).map(Number).filter(n=>LEVELS[n]);
+  cfg={lv:lv.length?lv.sort():[3],t:Math.max(15,Math.min(180,Number(c.t)||45)),tFree:!!c.tFree};
+  if(!cfg.lv.includes(LV))LV=cfg.lv[cfg.lv.length-1];
+  TSEL=cfg.t;$('metaT').textContent='⏱ '+(cfg.tFree?'you choose':cfg.t+' s');
+  $('tWrap').style.display=cfg.tFree?'block':'none';const ts=$('tsel');ts.textContent='';
+  [30,45,60,90].forEach(v=>{const b=document.createElement('button');b.textContent=v+' s';b.classList.toggle('on',v===TSEL);b.addEventListener('click',()=>{TSEL=v;ts.querySelectorAll('button').forEach(o=>o.classList.toggle('on',o===b))});ts.appendChild(b)});
+  if(cfg.tFree&&![30,45,60,90].includes(TSEL)){TSEL=45;ts.children[1].classList.add('on')}
+  const box=$('lvls');box.textContent='';
+  [1,2,3].forEach(n=>{const b=document.createElement('button');b.dataset.lv=n;b.disabled=!cfg.lv.includes(n);b.classList.toggle('on',n===LV);
+    b.innerHTML=LEVELS[n].name+'<small>'+LEVELS[n].sub+(b.disabled?' · 🔒':'')+'</small>';
+    b.addEventListener('click',()=>{LV=n;box.querySelectorAll('button').forEach(o=>o.classList.toggle('on',+o.dataset.lv===n));$('metaL').textContent=LEVELS[n].name});box.appendChild(b)});
+  $('metaL').textContent=LEVELS[LV].name;
+}
+(async function loadCfg(){
+  const q=new URLSearchParams(location.search);
+  if(q.get('lv')||q.get('t')){applyCfg({lv:(q.get('lv')||'3').split(','),t:q.get('t'),tFree:q.get('free')==='1'});return}
+  applyCfg(cfg);
+  try{const r=await fetch('https://ntfy.sh/'+TOPIC+'-cfg/json?poll=1&since=24h');const txt=await r.text();
+    const lines=txt.trim().split('\n').filter(Boolean);
+    for(let i=lines.length-1;i>=0;i--){try{const m=JSON.parse(lines[i]);if(m.event==='message'){applyCfg(JSON.parse(m.message));break}}catch(e){}}
+  }catch(e){}
+})();
+
+function grade(){const base=st.n?st.credit/st.n*100:0,p=Math.max(0,Math.min(100,Math.round(base-2*st.shed-0.1*st.pkn)));
+  const g=p>=85?['A','A · Excellent','#1f8a4c','Congratulations! You kept the lights on like a pro.']:
+          p>=70?['B','B · Good','#13807a','Great job! Just a few wobbles.']:
+          p>=55?['C','C · Fair','#b7791f','Not bad. Some neighbourhoods flickered.']:
+          p>=40?['D','D · Very bad','#d9480f','Very bad. Blackouts in parts of the city.']:
+                ['F','FAIL','#c62828','FAIL. The grid collapsed. Try again!'];
+  return{p,l:g[0],t:g[1],c:g[2],m:g[3]}}
 
 function prep(c){const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);return{x,w:r.width,h:r.height}}
-function axes(x,w,h,o){const L=52,R=12,T=12,B=30,pw=w-L-R,ph=h-T-B;
-  const X=v=>L+(v-o.x0)/(o.x1-o.x0)*pw,Y=v=>T+ph-(v-o.y0)/(o.y1-o.y0)*ph;
-  x.font='13px Inter,sans-serif';x.fillStyle=css('--mute');x.strokeStyle=css('--line');x.lineWidth=1;
-  for(let v=o.y0;v<=o.y1+1e-6;v+=o.ys){x.beginPath();x.moveTo(L,Y(v));x.lineTo(w-R,Y(v));x.stroke();x.textAlign='right';x.fillText(fmt(v),L-6,Y(v)+4)}
-  const xs=w<520?6:3;x.textAlign='center';for(let v=o.x0;v<=o.x1;v+=xs)x.fillText(v+':00',X(v),h-8);
-  if(o.y0<0){x.strokeStyle=css('--ink');x.beginPath();x.moveTo(L,Y(0));x.lineTo(w-R,Y(0));x.stroke()}
-  return{X,Y,L,R,T,B,pw,ph}}
-function line(x,pts,X,Y,col,wd,dash,alpha){x.save();x.globalAlpha=alpha||1;x.strokeStyle=col;x.lineWidth=wd;x.setLineDash(dash||[]);x.lineJoin='round';x.beginPath();pts.forEach((p,i)=>i?x.lineTo(X(p[0]),Y(p[1])):x.moveTo(X(p[0]),Y(p[1])));x.stroke();x.restore()}
-function area(x,pts,X,Y,col,alpha){x.save();x.globalAlpha=alpha;x.fillStyle=col;x.beginPath();x.moveTo(X(pts[0][0]),Y(0));pts.forEach(p=>x.lineTo(X(p[0]),Y(p[1])));x.lineTo(X(pts[pts.length-1][0]),Y(0));x.fill();x.restore()}
-
-/* tabs, with #duck #game #quiz links */
-function showTab(id){if(!['duck','game','quiz'].includes(id))id='duck';
-  document.querySelectorAll('nav button').forEach(o=>o.setAttribute('aria-selected',o.dataset.tab===id));
-  document.querySelectorAll('section').forEach(s=>s.classList.toggle('show',s.id===id));
-  drawDuck();drawGame();}
-document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click',()=>{try{history.replaceState(null,'','#'+b.dataset.tab)}catch(e){}showTab(b.dataset.tab)}));
-window.addEventListener('hashchange',()=>showTab(location.hash.slice(1)));
-
-/* ---------- 1. Duck curve ---------- */
-const sS=document.getElementById('sSolar'),sW=document.getElementById('sWind'),sF=document.getElementById('sFleet');
-function netAt(h,S,W){return interp(LOAD,h)-S*solarShape(h)-W*windShape(h)}
-function drawDuck(){
-  const S=+sS.value,W=+sW.value,F=+sF.value;
-  document.getElementById('vSolar').textContent=S+' MW';document.getElementById('vWind').textContent=W+' MW';document.getElementById('vFleet').textContent=F+' MW/h';
-  const hs=[];for(let h=0;h<=24;h+=0.25)hs.push(h);
-  const net=hs.map(h=>[h,netAt(h,S,W)]);
-  const hourly=[];for(let h=0;h<=24;h++)hourly.push(netAt(h,S,W));
-  const ramps=[];for(let h=0;h<24;h++)ramps.push(hourly[h+1]-hourly[h]);
-  const mx=Math.max(...ramps),bad=ramps.filter(r=>r>F).length;
-  document.getElementById('kMax').textContent=fmt(mx)+' MW/h';
-  document.getElementById('kEve').textContent='+'+fmt(hourly[18]-hourly[15])+' MW';
-  document.getElementById('kMin').textContent=fmt(Math.min(...net.map(p=>p[1])))+' MW';
-  const kb=document.getElementById('kBad');kb.textContent=bad;kb.style.color=bad?css('--bad'):css('--ok');
-  const c=document.getElementById('cDuck');if(!c.offsetParent)return;
-  const {x,w,h}=prep(c);const ymin=Math.min(0,Math.floor(Math.min(...net.map(p=>p[1]))/200)*200);
-  const A=axes(x,w,h,{x0:0,x1:24,y0:ymin,y1:1200,ys:200});
-  area(x,hs.map(t=>[t,S*solarShape(t)]),A.X,A.Y,css('--sun'),.35);
-  line(x,hs.map(t=>[t,W*windShape(t)]),A.X,A.Y,css('--wind'),2);
-  line(x,hs.map(t=>[t,interp(LOAD,t)]),A.X,A.Y,css('--ink'),2.5);
-  line(x,net,A.X,A.Y,css('--net'),5);
-  if(S>=300){const t=17,y=netAt(t,S,W);x.fillStyle=css('--net');x.font='bold 15px Inter,sans-serif';x.textAlign='right';x.fillText('steep "neck" →',A.X(t)-10,A.Y(y));
-    let tm=12;x.textAlign='center';x.fillText('belly',A.X(tm),A.Y(netAt(tm,S,W))+22)}
-  const c2=document.getElementById('cRamp'),r=prep(c2),x2=r.x;
-  const B=axes(x2,r.w,r.h,{x0:0,x1:24,y0:-400,y1:400,ys:200});
-  const bw=B.pw/24*0.7;
-  ramps.forEach((v,i)=>{x2.fillStyle=v<0?css('--mute'):(v>F?css('--bad'):css('--wind'));const y0=B.Y(0),y1=B.Y(Math.max(-400,Math.min(400,v)));x2.fillRect(B.X(i+0.5)-bw/2,Math.min(y0,y1),bw,Math.abs(y1-y0))});
-  x2.setLineDash([6,4]);x2.strokeStyle=css('--bad');x2.lineWidth=2;x2.beginPath();x2.moveTo(B.L,B.Y(F));x2.lineTo(r.w-B.R,B.Y(F));x2.stroke();x2.setLineDash([]);
-  x2.fillStyle=css('--bad');x2.textAlign='left';x2.font='bold 13px Inter,sans-serif';x2.fillText('fleet limit '+F,B.L+6,B.Y(F)-6);
+function draw(){
+  const c=$('cv');if(!c.offsetParent||!st)return;const {x,w,h}=prep(c);
+  const Lm=38,R=6,T=6,B=20,pw=w-Lm-R,ph=h-T-B,y0=-200,y1=1300;
+  const X=v=>Lm+(v-T0)/(T1-T0)*pw,Y=v=>T+ph-(v-y0)/(y1-y0)*ph;
+  x.font='11px Inter,sans-serif';x.fillStyle=css('--mute');x.strokeStyle=css('--line');x.lineWidth=1;
+  for(let v=0;v<=1200;v+=400){x.beginPath();x.moveTo(Lm,Y(v));x.lineTo(w-R,Y(v));x.stroke();x.textAlign='right';x.fillText(v,Lm-4,Y(v)+4)}
+  x.textAlign='center';for(let v=T0;v<=T1;v+=w<500?4:2)x.fillText(v+':00',X(v),h-5);
+  x.fillStyle=css('--thermal');x.globalAlpha=.07;x.fillRect(Lm,Y(300),pw,Y(y0)-Y(300));x.globalAlpha=1;
+  const ln=(pts,col,wd,a)=>{x.save();x.globalAlpha=a||1;x.strokeStyle=col;x.lineWidth=wd;x.lineJoin='round';x.beginPath();pts.forEach((p,i)=>i?x.lineTo(X(p[0]),Y(p[1])):x.moveTo(X(p[0]),Y(p[1])));x.stroke();x.restore()};
+  const fc=[];for(let t=T0;t<=T1+1e-9;t+=.25)fc.push([t,net(t)]);
+  ln(fc,css('--net'),4,.25);
+  if(trace.length){ln(trace.map(p=>[p.t,p.net]),css('--net'),3.5);ln(trace.map(p=>[p.t,p.disp]),css('--thermal'),3.5)}
+  x.strokeStyle=css('--ink');x.setLineDash([2,3]);x.beginPath();x.moveTo(X(st.t),T);x.lineTo(X(st.t),T+ph);x.stroke();x.setLineDash([]);
 }
-[sS,sW,sF].forEach(e=>e.addEventListener('input',drawDuck));
-document.querySelectorAll('[data-preset]').forEach(b=>b.addEventListener('click',()=>{sS.value=b.dataset.preset;drawDuck()}));
 
-function drawGame(){}
-/* ---------- 3. Ramp challenge ---------- */
-const Q=[
- {lv:'Warm-up',q:'What does <b>ramping</b> mean for a power plant?',o:['Starting the plant for the first time','Changing its output up or down over time','Storing energy in the transmission lines','Connecting it to a neighbouring grid'],c:1,s:'Ramping is changing output. The ramp rate is how fast: ΔP ÷ Δt, in MW/min or MW/h.'},
- {lv:'Warm-up',q:'Net load is equal to…',o:['Load + Solar + Wind','Load − Solar − Wind','Solar + Wind − Load','Load ÷ (Solar + Wind)'],c:1,s:'Net load is what the controllable plants (gas, coal, hydro, storage) must still supply after solar and wind.'},
- {lv:'Easy',q:'Generation becomes <b>greater</b> than demand. What happens to grid frequency?',o:['It rises above 60 Hz','It falls below 60 Hz','It stays exactly at 60 Hz','It drops to zero'],c:0,s:'Extra energy speeds up the spinning generators, so frequency rises. Too little generation makes it fall.'},
- {lv:'Easy',q:'Which resource can ramp the <b>fastest</b>?',o:['Nuclear plant','Coal plant','Combined-cycle gas','Battery storage'],c:3,s:'A battery reaches full power in under a second. Coal and nuclear are the slowest.'},
- {lv:'Easy',q:'Load is 900 MW, solar gives 300 MW and wind gives 100 MW. What is the net load?',o:['1300 MW','600 MW','500 MW','800 MW'],c:2,s:'900 − 300 − 100 = <b>500 MW</b>.'},
- {lv:'Medium',q:'Why does the duck curve’s evening “neck” get steeper as we add more solar?',o:['Solar panels heat up in the evening','Solar output falls just as demand rises','Wind always stops at sunset','Coal plants shut down at night'],c:1,s:'People come home (load up) while the sun sets (solar down). Both push net load up at the same time.'},
- {lv:'Medium',q:'What is the main problem in the duck’s “belly” around noon?',o:['Net load is at its daily peak','Net load is very low, so there can be too much power','Wind farms must shut down','Batteries are empty'],c:1,s:'Solar covers most of the demand. Slow plants can’t go below their minimum, so extra solar must be stored or curtailed.'},
- {lv:'Medium',q:'A unit ramps at 4 MW per minute. How much can it increase its output in 30 minutes?',o:['34 MW','120 MW','240 MW','7.5 MW'],c:1,s:'4 × 30 = <b>120 MW</b>.'},
- {lv:'Hard',q:'A fast unit ramps 10 MW/min. It is at 95 MW and its maximum is 100 MW. How much can it add in 10 minutes?',o:['100 MW','10 MW','5 MW','0 MW'],c:2,s:'Speed allows 100 MW, but only 100 − 95 = <b>5 MW</b> of headroom is left. Up = min(speed × time, headroom).'},
- {lv:'Hard',q:'What does <b>curtailment</b> mean?',o:['Deliberately reducing solar or wind output','Disconnecting customers during a fault','Charging a battery at night','Raising the grid frequency'],c:0,s:'Curtailment throws away some renewable energy when there is too much. It can also be used to “pre-ramp” thermal plants before sunset.'},
- {lv:'Challenge',q:'How should a battery be used to flatten the duck curve?',o:['Charge in the evening, discharge at noon','Charge at noon, discharge in the evening','Stay full all day as a backup only','Discharge only at night'],c:1,s:'Charging at noon soaks up extra solar (the belly); discharging in the evening covers the steep climb (the neck).'},
- {lv:'Challenge',q:'The net load must rise 240 MW in one hour. The online plants can ramp 200 MW in that hour. What is true?',o:['No problem: 200 is enough','40 MW must come from storage, a peaker or demand response','The frequency will rise','The plants should ramp down'],c:1,s:'Ramp available (200) is less than ramp needed (240), so 40 MW must come from a flexible resource.'}
-];
-const lvCol={'Warm-up':'#1f8a4c','Easy':'#13807a','Medium':'#b7791f','Hard':'#2f6690','Challenge':'#c2410c'};
-let qi=0,qt=45,qtm=null;const sc={A:0,B:0};
-function renderQ(){const q=Q[qi];stopT();qt=45;$('qT').textContent='0:45';
-  let h=`<span class="badge" style="background:${lvCol[q.lv]}">${q.lv}</span><div class="qtext"><b>Q${qi+1}.</b> ${q.q}</div>`;
-  if(q.t)h+=`<div style="overflow-x:auto"><table class="qtable">${q.t.map((r,i)=>'<tr>'+r.map(c=>i?`<td>${c}</td>`:`<th>${c}</th>`).join('')+'</tr>').join('')}</table></div>`;
-  if(q.o)h+=`<div class="opts">${q.o.map((o,i)=>`<button data-o="${i}">${String.fromCharCode(65+i)}. ${o}</button>`).join('')}</div>`;
-  h+=`<div class="sol" id="qSol"><b>Answer: ${q.o?String.fromCharCode(65+q.c)+'. '+q.o[q.c]:q.a}</b><br>${q.s}</div>`;
-  $('qCard').innerHTML=h;$('qPos').textContent=`Question ${qi+1} of ${Q.length}`;
-  $('qCard').querySelectorAll('[data-o]').forEach(b=>b.addEventListener('click',()=>{const ok=+b.dataset.o===q.c;b.classList.add(ok?'right':'wrong');if(ok)reveal()}));}
-function reveal(){$('qSol').classList.add('show');stopT();const q=Q[qi];if(q.o)$('qCard').querySelector(`[data-o="${q.c}"]`).classList.add('right')}
-function stopT(){clearInterval(qtm);qtm=null;$('qTB').textContent='Start timer'}
-$('qTB').addEventListener('click',()=>{if(qtm){stopT();return}$('qTB').textContent='Pause';qtm=setInterval(()=>{qt--;$('qT').textContent=Math.floor(qt/60)+':'+String(qt%60).padStart(2,'0');if(qt<=0){stopT();$('qT').textContent='Time!'}},1000)});
-$('qRev').addEventListener('click',reveal);
-$('qNext').addEventListener('click',()=>{qi=Math.min(Q.length-1,qi+1);renderQ()});
-$('qPrev').addEventListener('click',()=>{qi=Math.max(0,qi-1);renderQ()});
-document.querySelectorAll('[data-pt]').forEach(b=>b.addEventListener('click',()=>{const [t,p]=b.dataset.pt.split(',');sc[t]+=+p;$('s'+t).textContent=sc[t]}));
-
-const ro=new ResizeObserver(()=>{drawDuck();drawGame()});ro.observe(document.body);
-renderQ();showTab(location.hash.slice(1));
+function setCur(v){st.curPct=v;$('curv').textContent=v+'%';document.querySelectorAll('[data-c]').forEach(b=>b.classList.toggle('on',+b.dataset.c===v))}
+function setBat(v){st.b=v;document.querySelectorAll('[data-b]').forEach(b=>b.classList.toggle('on',+b.dataset.b===v))}
+function reset(){
+  L=LEVELS[LV];TICK=(cfg.tFree?TSEL:cfg.t)*1000/STEPS;
+  st={t:T0,step:0,disp:Math.max(G.PMIN,net(T0)),set:300,pk:false,b:0,soc:100,curPct:0,credit:0,n:0,pkn:0,ok:0,mis:0,cur:0,pkh:0,red:0,shed:0,lastBat:0,need:0};
+  st.set=Math.max(300,Math.round(st.disp/50)*50);st.need=net(T0);trace=[];
+  setCur(0);setBat(0);$('pk').textContent='🔥 Peaker OFF';$('pk').classList.remove('on');
+  document.querySelectorAll('[data-c]').forEach(b=>b.disabled=L.S===0);
+  $('lvTag').textContent=L.name+' · '+L.sub;
+  ui(0,{load:interp(T0),sup:st.disp+L.S*solarK(T0)+wind(T0)});
+}
+function step(){
+  const t=st.t+DT,pmax=G.PMAX+(st.pk?G.PK_CAP:0),ramp=G.RAMP+(st.pk?G.PK_RAMP:0);
+  const tgt=Math.max(G.PMIN,Math.min(pmax,st.set));
+  st.disp+=Math.max(-ramp,Math.min(ramp,tgt-st.disp));st.disp=Math.max(G.PMIN,Math.min(pmax,st.disp));
+  const load=interp(t),sa=L.S*solarK(t),w=wind(t),cur=sa*st.curPct/100,sol=sa-cur;
+  let bat=st.b*G.B_P;if(bat>0)bat=Math.min(bat,st.soc/DT);if(bat<0)bat=-Math.min(-bat,(G.B_E-st.soc)/DT);st.soc-=bat*DT;st.lastBat=bat;
+  const sup=st.disp+sol+w+Math.max(0,bat),dem=load+Math.max(0,-bat),imb=sup-dem;
+  st.t=t;st.step++;st.mis+=Math.abs(imb)*DT;st.cur+=cur*DT;if(st.pk)st.pkh+=DT;
+  st.credit+=Math.max(0,1-Math.abs(imb)/400);st.n++;if(st.pk)st.pkn++;if(Math.abs(imb)<50)st.ok++;
+  st.need=load+Math.max(0,-bat)-sol-w-Math.max(0,bat);
+  if(Math.abs(imb)>125){st.red++;if(st.red>=3){st.shed++;st.red=0;flash('⚡ BLACKOUT! f out of limits too long','Fix Δ now!')}}else st.red=0;
+  trace.push({t,net:load-sa-w,disp:st.disp});
+  ui(imb,{load:dem,sup});draw();
+  if(st.step>=STEPS)finish();
+}
+let flashUntil=0;
+function flash(a,b){flashUntil=Date.now()+1600;$('st').className='status under';$('stA').textContent=a;$('stB').textContent=b}
+function advise(imb){
+  const ahead=net(Math.min(T1,st.t+1))-net(st.t),atMin=st.disp<=G.PMIN+1&&st.set<=G.PMIN,full=st.soc>=G.B_E-1,empty=st.soc<=1,solar=L.S*solarK(st.t)>20;
+  if(imb>40){
+    const acts=[];if(!atMin)acts.push('▼ Plants');if(!full&&st.b!==-1)acts.push('🔋 Charge');if(solar&&st.curPct<100)acts.push('☀ Curtail ↑');if(st.pk)acts.push('🔥 OFF');if(st.b===1)acts.push('🔋 Idle');
+    return['over','⚡ Too much: Δ '+sg(imb)+' MW'+(atMin?' · 🏭 MIN':'')+(full&&st.b===-1?' · 🔋 FULL':''),'→ '+(acts.join(' · ')||'wait')];}
+  if(imb<-40){
+    const acts=[];if(st.set<G.PMAX+(st.pk?150:0))acts.push('▲ Plants');if(!st.pk&&-imb>60)acts.push('🔥 Peaker');if(!empty&&st.b!==1)acts.push('🔋 Discharge');if(st.curPct>0)acts.push('☀ Curtail ↓');if(st.b===-1)acts.push('🔋 Idle');
+    return['under','⚠ Not enough: Δ '+sg(imb)+' MW'+(empty&&st.b===1?' · 🔋 EMPTY':''),'→ '+(acts.join(' · ')||'wait')];}
+  if(L.cloud&&L.S&&st.t>=13.25&&st.t<13.75)return['ahead','☁ Cloud at 14:00 → ☀ ↓','Get ready: Curtail ↓ / ▲ Plants'];
+  if(ahead>150)return['ahead','⏩ Next 1 h: net load ↑ '+sg(ahead)+' MW','→ ▲ Plants NOW'+(ahead>240&&!st.pk?' · 🔥 Peaker':'')];
+  if(ahead<-150)return['ahead','⏩ Next 1 h: net load ↓ '+sg(ahead)+' MW','→ ▼ Plants early'+(L.S?' · ☀ Curtail ready':'')];
+  return['','✅ Balanced: Δ '+sg(imb)+' MW','Look ahead ⏩ follow the faint line'];
+}
+function ui(imb,m){
+  const f=60+imb/250,fc=Math.max(59,Math.min(61,f));
+  $('hz').textContent=f.toFixed(2)+' Hz';$('hz').style.color=Math.abs(f-60)<.2?css('--ok'):Math.abs(f-60)<.5?css('--warn'):css('--bad');
+  $('nd').style.left=((fc-59)/2*100)+'%';
+  $('ck').textContent=hhmm(st.t);
+  const left=Math.max(0,Math.ceil((STEPS-st.step)*TICK/1000));$('tm').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+  paintPlant();
+  $('soc').textContent=fmt(st.soc)+'/400 MWh';$('socb').style.width=(st.soc/G.B_E*100)+'%';
+  $('mL').textContent=fmt(m.load);$('mS').textContent=fmt(m.sup);$('mI').textContent=sg(imb);
+  $('mI').style.color=Math.abs(imb)<50?css('--ok'):Math.abs(imb)<125?css('--warn'):css('--bad');
+  if(Date.now()<flashUntil)return;
+  const [cls,a,b]=advise(imb);$('st').className='status'+(cls?' '+cls:'');$('stA').textContent=a;$('stB').textContent=b;
+}
+function finish(){
+  clearInterval(timer);timer=null;
+  const g=grade(),name=$('name').value.trim();
+  $('rName').textContent=name+' · '+L.name;$('rPct').textContent=g.p+'%';$('rPct').style.color=g.c;
+  $('rGrade').textContent=g.t;$('rGrade').style.color=g.c;$('rMsg').textContent=g.m;
+  $('rMis').textContent=fmt(st.mis)+' MWh';$('rCur').textContent=fmt(st.cur)+' MWh';$('rOk').textContent=Math.round(st.ok/Math.max(1,st.n)*100)+'%';$('rShed').textContent=st.shed;
+  $('res').classList.add('show');if(g.l==='A')confetti();
+  send({n:name,s:g.p,g:g.l,lv:LV,t:cfg.tFree?TSEL:cfg.t,id:pid,ts:Date.now()});
+}
+async function send(m){
+  const el=$('rSent');el.textContent='Sending your score…';
+  for(let i=0;i<4;i++){
+    try{const r=await fetch('https://ntfy.sh/'+TOPIC,{method:'POST',body:JSON.stringify(m)});if(r.ok){el.textContent='✓ Score sent to the leaderboard';return}}catch(e){}
+    await new Promise(r=>setTimeout(r,1500*(i+1)+Math.random()*1500));
+  }
+  el.textContent='Could not reach the leaderboard. Show this screen to the presenter.';
+}
+function confetti(){
+  const c=$('confetti'),{x,w,h}=prep(c),cols=['#e07a1f','#13807a','#e8a92c','#2f6690','#1f8a4c'];
+  const ps=Array.from({length:120},()=>({x:Math.random()*w,y:-20-Math.random()*h*.5,vx:(Math.random()-.5)*3,vy:2+Math.random()*3,r:Math.random()*6.28,c:cols[Math.floor(Math.random()*5)]}));
+  let n=0;(function f(){x.clearRect(0,0,w,h);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.r+=.1;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-4,-2,8,4);x.restore()});if(++n<160)requestAnimationFrame(f);else x.clearRect(0,0,w,h)})();
+}
+function start(){
+  const name=$('name').value.trim();
+  if(!name){$('joinErr').textContent='Please type your name first.';$('name').focus();return}
+  $('joinErr').textContent='';try{localStorage.setItem('rampName',name)}catch(e){}
+  $('join').classList.remove('show');$('game').classList.add('show');$('res').classList.remove('show');
+  reset();draw();clearInterval(timer);timer=setInterval(step,TICK);window.scrollTo(0,0);
+}
+$('startBtn').addEventListener('click',start);
+$('name').addEventListener('keydown',e=>{if(e.key==='Enter')start()});
+$('again').addEventListener('click',()=>{$('res').classList.remove('show');$('game').classList.remove('show');$('join').classList.add('show')});
+const GMAX=1250,pc=v=>Math.max(0,Math.min(100,v/GMAX*100))+'%';
+function paintPlant(){if(!st)return;$('out').textContent=fmt(st.disp)+' → '+st.set+' MW'+(st.pk?' 🔥':'');
+  $('gNow').style.width=pc(st.disp);$('gTgt').style.left=pc(st.set);$('gNeed').style.left=pc(st.need||st.disp);
+  $('kNow').textContent=fmt(st.disp);$('kTgt').textContent=st.set;$('kNeed').textContent=fmt(st.need||st.disp);
+  const sl=$('sl');sl.max=G.PMAX+(st.pk?G.PK_CAP:0);if(document.activeElement!==sl)sl.value=st.set}
+const setSP=v=>{const mx=G.PMAX+(st.pk?G.PK_CAP:0);st.set=Math.max(300,Math.min(mx,Math.round(v/10)*10));paintPlant()};
+$('sl').addEventListener('input',e=>setSP(+e.target.value));
+document.querySelectorAll('[data-d]').forEach(b=>b.addEventListener('click',()=>setSP(st.set+ +b.dataset.d)));
+document.querySelectorAll('[data-c]').forEach(b=>b.addEventListener('click',()=>setCur(+b.dataset.c)));
+document.querySelectorAll('[data-b]').forEach(b=>b.addEventListener('click',()=>setBat(+b.dataset.b)));
+$('pk').addEventListener('click',()=>{st.pk=!st.pk;if(!st.pk)setSP(st.set);$('pk').textContent=st.pk?'🔥 Peaker ON (+150 MW, faster ▲)':'🔥 Peaker OFF';$('pk').classList.toggle('on',st.pk)});
+document.addEventListener('keydown',e=>{if(!timer)return;if(e.key==='ArrowUp'){e.preventDefault();setSP(st.set+50)}if(e.key==='ArrowDown'){e.preventDefault();setSP(st.set-50)}});
+const ro=new ResizeObserver(draw);ro.observe(document.body);
 }
 </script>
 </body>
