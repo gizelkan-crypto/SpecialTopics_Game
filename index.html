@@ -76,6 +76,39 @@ summary{font-weight:700;cursor:pointer}
 input.sl{width:100%;height:34px;accent-color:var(--ink);margin:2px 0 6px}
 .tsel{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px}
 #pk.on{background:var(--net);border-color:var(--net)}
+/* phone: one screen, no scrolling */
+.short{display:none}
+.bs{display:none}
+.rl{display:none}
+@media(max-width:600px){
+  .wrap{padding:8px}
+  #game .card{padding:8px;border-radius:12px}
+  .top{margin-bottom:4px;gap:8px}
+  .timer{font-size:22px;padding:0 8px;border-radius:8px}
+  .clock{font-size:14px}.clock small{font-size:11px}
+  .hz{font-size:20px}
+  .fbar{height:8px;margin-bottom:6px}.needle{height:16px;top:-4px;width:5px}
+  .status{min-height:0;padding:6px 10px;margin-bottom:6px;border-radius:10px}
+  .status b,.status span{display:none}
+  .status .short{display:block;font-weight:700;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .gl{gap:6px}
+  .fig{height:140px}
+  .legend{display:none}
+  .kpi{display:none}
+  .ctl{margin-bottom:6px}
+  .lab{font-size:13px;margin-bottom:2px}
+  .gauge{height:20px;margin:2px 0}
+  .gkey{font-size:11px;margin-bottom:0}
+  input.sl{height:26px;margin:0 0 4px}
+  button{min-height:40px;border-radius:10px;font-size:14px}
+  .sp button{font-size:14px}
+  .rowl{display:grid;grid-template-columns:30px 1fr;gap:6px;align-items:center}
+  .rowl .lab{display:none}.rl{display:block;font-size:20px;text-align:center}
+  .socbar{height:5px;margin-top:3px}
+  .seg5 button{font-size:13px;padding:2px}
+  #pk{min-height:40px}
+  .bl{display:none}.bs{display:inline}
+}
 /* result */
 .overlay{position:fixed;inset:0;background:rgba(8,18,32,.72);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
 .overlay.show{display:flex}
@@ -118,7 +151,7 @@ input.sl{width:100%;height:34px;accent-color:var(--ink);margin:2px 0 6px}
 <section id="game" class="screen">
   <div class="top"><div class="timer" id="tm">0:45</div><div class="clock"><span id="ck">10:00</span><small id="lvTag">Level 3</small></div><div class="hz" id="hz">60.00 Hz</div></div>
   <div class="fbar"><div class="needle" id="nd"></div></div>
-  <div class="status" id="st"><b id="stA">✅ Balanced</b><span id="stB">Look ahead ⏩</span></div>
+  <div class="status" id="st"><b id="stA">✅ Balanced</b><span id="stB">Look ahead ⏩</span><div class="short" id="stS">✅ Balanced</div></div>
   <div class="gl">
     <div class="card" style="padding:8px">
       <div class="fig"><canvas id="cv"></canvas></div>
@@ -131,11 +164,11 @@ input.sl{width:100%;height:34px;accent-color:var(--ink);margin:2px 0 6px}
         <div class="gkey"><span><i style="background:var(--thermal)"></i>Now <b id="kNow">300</b></span><span><i style="background:var(--ink)"></i>Target <b id="kTgt">300</b></span><span><i style="background:var(--net)"></i>Need <b id="kNeed">300</b></span></div>
         <input type="range" class="sl" id="sl" min="300" max="1250" step="10" value="300" aria-label="Thermal plant target in MW">
         <div class="sp"><button data-d="-100">▼▼ 100</button><button data-d="-50">▼ 50</button><button data-d="50">▲ 50</button><button data-d="100">▲▲ 100</button></div></div>
-      <div class="ctl"><div class="lab">🔋 Battery <span id="soc">100/400 MWh</span></div>
-        <div class="seg3"><button data-b="-1">⬇ Charge</button><button data-b="0" class="on">Idle</button><button data-b="1">⬆ Discharge</button></div>
-        <div class="socbar"><div id="socb"></div></div></div>
-      <div class="ctl"><div class="lab">☀ Curtail solar <span id="curv">0%</span></div>
-        <div class="seg5" id="curs"><button data-c="0" class="on">0</button><button data-c="25">25</button><button data-c="50">50</button><button data-c="75">75</button><button data-c="100">100</button></div></div>
+      <div class="ctl rowl"><div class="rl">🔋</div><div><div class="lab">🔋 Battery <span id="soc">100/400 MWh</span></div>
+        <div class="seg3"><button data-b="-1">⬇ Charge</button><button data-b="0" class="on">Idle</button><button data-b="1">⬆ <span class="bl">Discharge</span><span class="bs">Disch.</span></button></div>
+        <div class="socbar"><div id="socb"></div></div></div></div>
+      <div class="ctl rowl"><div class="rl">☀</div><div><div class="lab">☀ Curtail solar <span id="curv">0%</span></div>
+        <div class="seg5" id="curs"><button data-c="0" class="on">0%</button><button data-c="25">25</button><button data-c="50">50</button><button data-c="75">75</button><button data-c="100">100</button></div></div></div>
       <button id="pk">🔥 Peaker OFF</button>
     </div>
   </div>
@@ -251,7 +284,13 @@ function step(){
   if(st.step>=STEPS)finish();
 }
 let flashUntil=0;
-function flash(a,b){flashUntil=Date.now()+1600;$('st').className='status under';$('stA').textContent=a;$('stB').textContent=b}
+function flash(a,b){flashUntil=Date.now()+1600;$('st').className='status under';$('stA').textContent=a;$('stB').textContent=b;$('stS').textContent='⚡ BLACKOUT! Fix Δ now'}
+function shortHint(a,b){
+  const t=(a+' '+b).replace(/Too much: /,'').replace(/Not enough: /,'').replace(/Balanced: /,'').replace(/Next 1 h: net load /,'1h ').replace(/ MW/g,'')
+    .replace(/▼ Plants/g,'▼🏭').replace(/▲ Plants( NOW)?/g,'▲🏭$1').replace(/▼ Plants early/g,'▼🏭').replace(/🔋 Charge/g,'🔋⬇').replace(/🔋 Discharge/g,'🔋⬆').replace(/🔋 Idle/g,'🔋■')
+    .replace(/☀ Curtail ↑/g,'☀✂↑').replace(/☀ Curtail ↓/g,'☀✂↓').replace(/☀ Curtail ready/g,'☀✂').replace(/🔥 Peaker/g,'🔥').replace(/🔥 OFF/g,'🔥✕')
+    .replace(/ · /g,' ').replace(/Look ahead ⏩ follow the faint line/,'⏩ follow the faint line').replace(/Get ready: /,'').replace(/Δ /,'Δ').replace(/\s+/g,' ');
+  return t.trim()}
 function advise(imb){
   const ahead=net(Math.min(T1,st.t+1))-net(st.t),atMin=st.disp<=G.PMIN+1&&st.set<=G.PMIN,full=st.soc>=G.B_E-1,empty=st.soc<=1,solar=L.S*solarK(st.t)>20;
   if(imb>40){
@@ -276,7 +315,7 @@ function ui(imb,m){
   $('mL').textContent=fmt(m.load);$('mS').textContent=fmt(m.sup);$('mI').textContent=sg(imb);
   $('mI').style.color=Math.abs(imb)<50?css('--ok'):Math.abs(imb)<125?css('--warn'):css('--bad');
   if(Date.now()<flashUntil)return;
-  const [cls,a,b]=advise(imb);$('st').className='status'+(cls?' '+cls:'');$('stA').textContent=a;$('stB').textContent=b;
+  const [cls,a,b]=advise(imb);$('st').className='status'+(cls?' '+cls:'');$('stA').textContent=a;$('stB').textContent=b;$('stS').textContent=shortHint(a,b);
 }
 function finish(){
   clearInterval(timer);timer=null;
