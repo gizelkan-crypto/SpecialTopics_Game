@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b2545">
+<title>Grid Operator · Simple</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--ink:#0b2545;--mute:#5b6b80;--line:#e1e6ee;--good:#1f9d55;--bad:#d64545;--warn:#e0a020;--hint:#ffc400}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Inter,system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+h1,h2{font-family:Archivo,Inter,sans-serif;margin:0;line-height:1.1}
+button,input{font:inherit;color:inherit}
+.app{max-width:460px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:10px}
+@media(min-width:900px){.app{zoom:1.2}}
+.screen{display:none;flex-direction:column;gap:10px;flex:1}.screen.show{display:flex}
+.card{background:var(--card);border-radius:18px;padding:14px;box-shadow:0 1px 2px rgba(11,37,69,.06)}
+.cta{width:100%;min-height:56px;border:0;border-radius:14px;background:var(--ink);color:#fff;font-size:19px;font-weight:700;cursor:pointer}
+@media(max-height:700px){
+  .app,.screen{gap:7px}
+  .card{padding:10px 12px;border-radius:16px}
+  .time{font-size:22px}
+  .mlabel{display:none}
+  .mval{font-size:30px;margin:0 0 6px}
+  .ends{margin-top:5px}
+  .msg{min-height:40px;padding:6px 10px;font-size:15px}
+  .ctl{gap:4px}.ctl+.ctl{margin-top:8px;padding-top:8px}
+  .round{height:46px;font-size:24px}
+  input[type=range]{height:30px}
+  .seg button{min-height:40px}
+}
+@media(max-height:620px){
+  .ctl.row{grid-template-columns:92px 1fr;align-items:center;column-gap:8px}
+  .ctl.row .head{flex-direction:column;align-items:flex-start;gap:0;font-size:15px}
+  .ctl.row .head span{font-size:12px}
+  .ctl.row .soc{grid-column:1/-1}
+  .bar .day .row{font-size:12px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* join */
+.hero{background:var(--ink);color:#fff;border-radius:20px;padding:20px}
+.hero h1{font-size:30px}.hero p{margin:6px 0 0;color:#c9d4e3}
+.f{font-weight:700;font-size:14px;color:var(--mute);margin:0 0 6px}
+.name{width:100%;font-size:19px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:#fff}
+.name:focus{outline:none;border-color:var(--ink)}
+.pick{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.pick button{min-height:52px;border:2px solid var(--line);background:#fff;border-radius:12px;font-weight:700;cursor:pointer;line-height:1.15}
+.pick button small{display:block;font-size:12px;font-weight:600;color:var(--mute)}
+.pick button.on{border-color:var(--ink);background:var(--ink);color:#fff}.pick button.on small{color:#c9d4e3}
+.pick button:disabled{opacity:.35}
+.how{display:grid;gap:8px;margin:0;padding:0;list-style:none}
+.how li{display:grid;grid-template-columns:34px 1fr;gap:8px;align-items:center;font-size:15px}
+.how .ic{font-size:24px;text-align:center}
+.err{color:var(--bad);font-weight:600;min-height:20px;margin:0;font-size:14px}
+
+/* game */
+.bar{display:flex;align-items:center;gap:10px}
+.time{font-family:Archivo,sans-serif;font-size:28px;font-weight:800;background:var(--ink);color:#fff;border-radius:12px;padding:2px 12px}
+.day{flex:1}
+.day .row{display:flex;justify-content:space-between;font-size:13px;font-weight:600;color:var(--mute)}
+.track{height:6px;border-radius:3px;background:var(--line);margin-top:4px;overflow:hidden}.track div{height:100%;width:0;background:var(--ink);transition:width .3s linear}
+
+.meter{text-align:center}
+.mlabel{font-size:13px;font-weight:700;color:var(--mute);letter-spacing:.2px}
+.mval{font-family:Archivo,sans-serif;font-size:40px;font-weight:800;line-height:1.05;margin:2px 0 8px;transition:color .2s}
+.scale{position:relative;height:18px;border-radius:9px;background:linear-gradient(90deg,var(--bad) 0%,var(--warn) 25%,var(--good) 42%,var(--good) 58%,var(--warn) 75%,var(--bad) 100%)}
+.needle{position:absolute;top:-6px;left:50%;width:8px;height:30px;margin-left:-4px;border-radius:4px;background:var(--ink);box-shadow:0 0 0 3px #fff;transition:left .3s}
+.ends{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--mute);margin-top:8px}
+.msg{border-radius:14px;padding:10px 12px;font-weight:700;font-size:16px;text-align:center;background:#e8f6ee;color:#13693a;min-height:46px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px}
+.msg small{font-weight:600;font-size:13px;opacity:.9}
+.msg.bad{background:#fdecec;color:#a52a2a}.msg.tip{background:#eaf0f8;color:var(--ink)}
+
+.ctl{display:grid;gap:6px}
+.ctl+.ctl{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.head{display:flex;justify-content:space-between;align-items:baseline;font-weight:700}
+.head span{font-size:14px;color:var(--mute);font-weight:600}
+.plant{display:grid;grid-template-columns:56px 1fr 56px;gap:10px;align-items:center}
+.round{height:56px;border-radius:16px;border:2px solid var(--line);background:#fff;font-size:28px;font-weight:800;cursor:pointer;touch-action:manipulation}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:36px;background:transparent}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:5px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:var(--ink);margin-top:-10px;border:3px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+input[type=range]::-moz-range-track{height:10px;border-radius:5px;background:var(--line)}
+input[type=range]::-moz-range-thumb{width:26px;height:26px;border-radius:50%;background:var(--ink);border:3px solid #fff}
+.out{height:8px;border-radius:4px;background:var(--line);position:relative;overflow:hidden}
+.out div{position:absolute;left:0;top:0;bottom:0;background:#7f93ad;transition:width .3s}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;background:var(--bg);padding:4px;border-radius:14px}
+.seg button{min-height:46px;border:0;border-radius:11px;background:transparent;font-weight:700;font-size:15px;cursor:pointer;touch-action:manipulation}
+.seg button.on{background:var(--ink);color:#fff}
+.seg button:disabled{opacity:.35}
+.soc{height:6px;border-radius:3px;background:var(--line);overflow:hidden}.soc div{height:100%;background:var(--good);transition:width .3s}
+.hint{box-shadow:0 0 0 3px var(--hint)!important;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 7px rgba(255,196,0,.45)}}
+
+/* result */
+.overlay{position:fixed;inset:0;background:rgba(8,18,32,.7);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.overlay.show{display:flex}
+.modal{background:#fff;border-radius:22px;padding:24px 20px;max-width:400px;width:100%;text-align:center;animation:pop .35s ease}
+@keyframes pop{from{transform:scale(.88);opacity:0}to{transform:none;opacity:1}}
+.pct{font-family:Archivo,sans-serif;font-size:76px;font-weight:800;line-height:1}
+.grade{font-family:Archivo,sans-serif;font-size:26px;font-weight:800;margin:6px 0}
+.rmsg{font-size:17px;margin:4px 0 14px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;font-size:13px;color:var(--mute);margin-bottom:14px}
+.stats div{background:var(--bg);border-radius:12px;padding:8px 10px}.stats b{display:block;color:var(--ink);font-size:17px}
+.sent{font-size:13px;color:var(--mute);margin-bottom:12px}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:11}
+</style>
+</head>
+<body>
+<div class="app">
+
+<section id="join" class="screen show">
+  <div class="hero"><h1>Grid Operator</h1><p>Keep the city’s power balanced from 10:00 to 21:00.</p></div>
+  <div class="card" style="display:grid;gap:14px">
+    <div><p class="f">Your name</p><input id="name" class="name" maxlength="20" autocomplete="off" placeholder="e.g. Sara A."></div>
+    <div><p class="f">Level</p><div class="pick" id="lvls"></div></div>
+    <div id="tWrap" style="display:none"><p class="f">Speed</p><div class="pick" id="tsel"></div></div>
+    <div><p class="f">How it works <span id="metaT" style="float:right"></span></p>
+      <ul class="how">
+        <li><span class="ic">🎯</span><span>Keep the needle in the <b style="color:var(--good)">green</b>. That’s all you watch.</span></li>
+        <li><span class="ic">🏭</span><span><b>Plants</b> are slow and can’t go below 300 MW. Move them early.</span></li>
+        <li><span class="ic">🔋</span><span><b>Battery</b>: Charge soaks up extra power, Use adds power fast.</span></li>
+        <li><span class="ic">☀</span><span><b>Solar</b>: cut it to Half or Off when there’s too much.</span></li>
+        <li><span class="ic">🟡</span><span>The game <b>glows yellow</b> on the button that helps.</span></li>
+      </ul></div>
+    <p class="err" id="err"></p>
+    <button class="cta" id="startBtn">Start</button>
+  </div>
+</section>
+
+<section id="game" class="screen">
+  <div class="bar"><div class="time" id="tm">0:45</div>
+    <div class="day"><div class="row"><span id="ck">10:00</span><span id="lvTag">Level 3</span></div><div class="track"><div id="dayp"></div></div></div></div>
+
+  <div class="card meter">
+    <div class="mlabel">POWER BALANCE (supply − demand)</div>
+    <div class="mval" id="mv">0 MW</div>
+    <div class="scale"><div class="needle" id="nd"></div></div>
+    <div class="ends"><span>◀ Not enough</span><span>Balanced</span><span>Too much ▶</span></div>
+  </div>
+
+  <div class="msg" id="msg">✓ Balanced</div>
+
+  <div class="card">
+    <div class="ctl">
+      <div class="head">🏭 Plants <span id="plv">300 MW → 300</span></div>
+      <div class="plant"><button class="round" id="dn" aria-label="Lower plants">−</button><input type="range" id="sl" min="300" max="1100" step="10" value="300" aria-label="Plant target"><button class="round" id="up" aria-label="Raise plants">+</button></div>
+      <div class="out" title="Actual output"><div id="outb"></div></div>
+    </div>
+    <div class="ctl row">
+      <div class="head">🔋 Battery <span id="socv">25%</span></div>
+      <div class="seg" id="bat"><button data-b="-1">Charge</button><button data-b="0" class="on">Off</button><button data-b="1">Use</button></div>
+      <div class="soc"><div id="socb"></div></div>
+    </div>
+    <div class="ctl row">
+      <div class="head">☀ Solar <span id="solv">Full</span></div>
+      <div class="seg" id="sol"><button data-s="0" class="on">Full</button><button data-s="50">Half</button><button data-s="100">Off</button></div>
+    </div>
+  </div>
+</section>
+
+</div>
+
+<div class="overlay" id="res"><div class="modal">
+  <div style="color:var(--mute);font-weight:600" id="rName"></div>
+  <div class="pct" id="rPct">0%</div>
+  <div class="grade" id="rGrade">FAIL</div>
+  <div class="rmsg" id="rMsg"></div>
+  <div class="stats"><div>Time in the green<b id="rOk">0%</b></div><div>Blackouts<b id="rShed">0</b></div></div>
+  <div class="sent" id="rSent">Sending your score…</div>
+  <button class="cta" id="again">Play again</button>
+</div></div>
+<canvas id="confetti"></canvas>
+
+<script>
+{
+const TOPIC='ramp-it-up-gk-4e9b27c1d8a3';
+const SPEEDS=[{v:75,l:'🐢 Slow'},{v:45,l:'Normal'},{v:30,l:'⚡ Fast'}];const spName=t=>(SPEEDS.find(s=>s.v===t)||{l:t+' s'}).l;
+const LEVELS={1:{S:0,W:50,cloud:false,name:'Level 1',sub:'No solar'},2:{S:400,W:100,cloud:true,name:'Level 2',sub:'Some solar'},3:{S:800,W:150,cloud:true,name:'Level 3',sub:'Lots of solar'}};
+const LOAD=[620,590,570,560,570,610,680,750,800,830,850,860,860,860,870,890,930,990,1050,1040,980,890,780,690];
+const T0=10,T1=21,DT=.25,STEPS=(T1-T0)/DT,PMIN=300,PMAX=1100,RAMP=60,BP=150,BE=400,OK=50,RANGE=300;
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const sg=n=>(n>0?'+':n<0?'−':'')+fmt(Math.abs(n));
+const interp=h=>{const i=Math.floor(h)%24,j=(i+1)%24,f=h-Math.floor(h);return LOAD[i]*(1-f)+LOAD[j]*f};
+let cfg={lv:[3],t:45,tFree:false},L=LEVELS[3],LV=3,TSEL=45,TICK=45000/STEPS,st=null,timer=null;
+const solarK=h=>{let k=Math.max(0,Math.sin(Math.PI*(h-6)/12));if(L.cloud&&h>=13.75&&h<14.5)k*=.55;return k};
+const wind=h=>L.W*(1+.25*Math.cos(2*Math.PI*(h-2)/24));
+const net=h=>interp(h)-L.S*solarK(h)-wind(h);
+const hhmm=h=>String(Math.floor(h)).padStart(2,'0')+':'+String(Math.round((h%1)*60)).padStart(2,'0');
+let pid;try{pid=localStorage.getItem('rampPid')||Math.random().toString(36).slice(2,10);localStorage.setItem('rampPid',pid)}catch(e){pid=Math.random().toString(36).slice(2,10)}
+try{$('name').value=localStorage.getItem('rampName')||''}catch(e){}
+
+/* settings: URL (?lv=1,3&t=60&free=1) > presenter settings > default */
+function pickRow(box,items,cur,onPick){box.textContent='';items.forEach(it=>{const b=document.createElement('button');b.innerHTML=it.html;b.disabled=!!it.off;b.classList.toggle('on',it.v===cur);
+  b.addEventListener('click',()=>{onPick(it.v);box.querySelectorAll('button').forEach(o=>o.classList.toggle('on',o===b))});box.appendChild(b)})}
+function applyCfg(c){
+  const lv=(Array.isArray(c.lv)?c.lv:[c.lv]).map(Number).filter(n=>LEVELS[n]);
+  cfg={lv:lv.length?lv.sort():[3],t:Math.max(15,Math.min(180,Number(c.t)||45)),tFree:!!c.tFree};
+  if(!cfg.lv.includes(LV))LV=cfg.lv[cfg.lv.length-1];
+  TSEL=cfg.tFree?45:cfg.t;
+  pickRow($('lvls'),[1,2,3].map(n=>({v:n,off:!cfg.lv.includes(n),html:LEVELS[n].name+'<small>'+(cfg.lv.includes(n)?LEVELS[n].sub:'🔒 locked')+'</small>'})),LV,v=>LV=v);
+  $('tWrap').style.display=cfg.tFree?'block':'none';
+  pickRow($('tsel'),SPEEDS.map(sp=>({v:sp.v,html:sp.l})),TSEL,v=>TSEL=v);
+  $('metaT').textContent=cfg.tFree?'':'⏱ '+spName(cfg.t);
+}
+(async()=>{
+  const q=new URLSearchParams(location.search);
+  if(q.get('lv')||q.get('t')){applyCfg({lv:(q.get('lv')||'3').split(','),t:q.get('t'),tFree:q.get('free')==='1'});return}
+  applyCfg(cfg);
+  try{const r=await fetch('https://ntfy.sh/'+TOPIC+'-cfg/json?poll=1&since=24h');const ls=(await r.text()).trim().split('\n').filter(Boolean);
+    for(let i=ls.length-1;i>=0;i--){try{const m=JSON.parse(ls[i]);if(m.event==='message'){applyCfg(JSON.parse(m.message));break}}catch(e){}}}catch(e){}
+})();
+
+function grade(){const p=Math.max(0,Math.min(100,Math.round(st.credit/Math.max(1,st.n)*100-2*st.shed)));
+  const g=p>=80?['A','A · Excellent','#1f9d55','Congratulations! You kept the lights on like a pro. 🎉']:
+          p>=65?['B','B · Good','#13807a','Great job! Just a few wobbles.']:
+          p>=50?['C','C · Fair','#b7791f','Not bad. Some neighbourhoods flickered.']:
+          p>=35?['D','D · Very bad','#d9480f','Very bad. Blackouts in parts of the city.']:
+                ['F','FAIL','#d64545','FAIL. The grid collapsed. Try again!'];
+  return{p,l:g[0],t:g[1],c:g[2],m:g[3]}}
+
+function reset(){
+  L=LEVELS[LV];TICK=(cfg.tFree?TSEL:cfg.t)*1000/STEPS;
+  const d0=Math.max(PMIN,net(T0));
+  st={t:T0,step:0,disp:d0,set:Math.max(PMIN,Math.round(d0/10)*10),b:0,cut:0,soc:100,credit:0,n:0,ok:0,red:0,shed:0,imb:0};
+  $('sl').value=st.set;setBat(0);setCut(0);
+  $('sol').querySelectorAll('button').forEach(b=>b.disabled=L.S===0);
+  $('lvTag').textContent=L.name+' · '+L.sub;
+  st.imb=d0+L.S*solarK(T0)+wind(T0)-interp(T0);render();
+}
+function setBat(v){st.b=v;$('bat').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.b===v))}
+function setCut(v){st.cut=v;$('sol').querySelectorAll('button').forEach(b=>b.classList.toggle('on',+b.dataset.s===v));$('solv').textContent=v===0?'Full':v===50?'Half':'Off'}
+function setTarget(v){st.set=Math.max(PMIN,Math.min(PMAX,Math.round(v/10)*10));$('sl').value=st.set;render()}
+
+function step(){
+  const t=st.t+DT;
+  st.disp+=Math.max(-RAMP,Math.min(RAMP,st.set-st.disp));
+  const load=interp(t),sa=L.S*solarK(t)*(1-st.cut/100),w=wind(t);
+  let bat=st.b*BP;if(bat>0)bat=Math.min(bat,st.soc/DT);if(bat<0)bat=-Math.min(-bat,(BE-st.soc)/DT);st.soc-=bat*DT;
+  const imb=st.disp+sa+w+bat-load;
+  st.t=t;st.step++;st.imb=imb;st.credit+=Math.max(0,1-Math.abs(imb)/300);st.n++;if(Math.abs(imb)<OK)st.ok++;
+  if(Math.abs(imb)>150&&st.step>4){st.red++;if(st.red>=3){st.shed++;st.red=0;st.flash=Date.now()+1500}}else st.red=0;
+  render();
+  if(st.step>=STEPS)finish();
+}
+/* which button helps right now */
+function advice(){
+  const imb=st.imb,ahead=net(Math.min(T1,st.t+1))-net(st.t),solarOn=L.S*solarK(st.t)>30;
+  const h=[];let cls='',a='✓ Balanced',b='';
+  if(imb>OK){cls='bad';a='Too much power ▶';
+    if(st.set>PMIN)h.push('dn');if(st.b!==-1&&st.soc<BE-1)h.push('b-1');if(st.b===1)h.push('b0');
+    if(st.set<=PMIN&&solarOn&&st.cut<100&&(st.b===-1||st.soc>=BE-1))h.push(st.cut===0?'s50':'s100');
+    b=st.set<=PMIN?'Plants at minimum: charge 🔋 or cut ☀':'Lower 🏭 plants'+(st.soc<BE-1?' or charge 🔋':'');}
+  else if(imb<-OK){cls='bad';a='◀ Not enough power';
+    if(st.cut>0)h.push('s0');if(st.set<PMAX)h.push('up');if(st.b!==1&&st.soc>1)h.push('b1');if(st.b===-1)h.push('b0');
+    b=st.cut>0?'Turn ☀ solar back on':'Raise 🏭 plants'+(st.soc>1?' or use 🔋':'');}
+  else if(ahead>120){cls='tip';a='⏩ Demand rising soon';b='Raise 🏭 plants early';h.push('up')}
+  else if(ahead<-120){cls='tip';a='⏩ Solar rising soon';b='Lower 🏭 plants early';h.push('dn')}
+  if(st.flash&&Date.now()<st.flash){cls='bad';a='⚡ Blackout!';b='Press the glowing button'}
+  return{cls,a,b,h};
+}
+function render(){
+  const imb=st.imb,col=Math.abs(imb)<OK?'var(--good)':Math.abs(imb)<150?'var(--warn)':'var(--bad)';
+  $('mv').textContent=sg(imb)+' MW';$('mv').style.color=col;
+  $('nd').style.left=(50+Math.max(-1,Math.min(1,imb/RANGE))*50)+'%';
+  const left=Math.max(0,Math.ceil((STEPS-st.step)*TICK/1000));$('tm').textContent=Math.floor(left/60)+':'+String(left%60).padStart(2,'0');
+  $('ck').textContent=hhmm(st.t);$('dayp').style.width=(st.step/STEPS*100)+'%';
+  $('plv').textContent=fmt(st.disp)+' MW → '+st.set;$('outb').style.width=(st.disp/PMAX*100)+'%';
+  $('socv').textContent=Math.round(st.soc/BE*100)+'%';$('socb').style.width=(st.soc/BE*100)+'%';
+  const ad=advice();$('msg').className='msg'+(ad.cls?' '+ad.cls:'');$('msg').innerHTML='';
+  const a=document.createElement('div');a.textContent=ad.a;$('msg').appendChild(a);
+  if(ad.b){const s=document.createElement('small');s.textContent=ad.b;$('msg').appendChild(s)}
+  const map={dn:$('dn'),up:$('up'),'b-1':$('bat').children[0],b0:$('bat').children[1],b1:$('bat').children[2],s0:$('sol').children[0],s50:$('sol').children[1],s100:$('sol').children[2]};
+  Object.entries(map).forEach(([k,el])=>el.classList.toggle('hint',ad.h.includes(k)));
+}
+function finish(){
+  clearInterval(timer);timer=null;
+  const g=grade(),name=$('name').value.trim();
+  $('rName').textContent=name+' · '+L.name;$('rPct').textContent=g.p+'%';$('rPct').style.color=g.c;
+  $('rGrade').textContent=g.t;$('rGrade').style.color=g.c;$('rMsg').textContent=g.m;
+  $('rOk').textContent=Math.round(st.ok/Math.max(1,st.n)*100)+'%';$('rShed').textContent=st.shed;
+  $('res').classList.add('show');if(g.l==='A')confetti();
+  send({n:name,s:g.p,g:g.l,lv:LV,t:cfg.tFree?TSEL:cfg.t,id:pid,ts:Date.now()});
+}
+async function send(m){
+  const el=$('rSent');el.textContent='Sending your score…';
+  for(let i=0;i<4;i++){
+    try{const r=await fetch('https://ntfy.sh/'+TOPIC,{method:'POST',body:JSON.stringify(m)});if(r.ok){el.textContent='✓ Score sent to the leaderboard';return}}catch(e){}
+    await new Promise(r=>setTimeout(r,1500*(i+1)+Math.random()*1500));
+  }
+  el.textContent='Could not reach the leaderboard. Show this screen to the presenter.';
+}
+function confetti(){
+  const c=$('confetti'),r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);
+  const w=r.width,h=r.height,cols=['#ff8a1f','#1f9d55','#e0a020','#2f6690','#0b2545'];
+  const ps=Array.from({length:120},()=>({x:Math.random()*w,y:-20-Math.random()*h*.5,vx:(Math.random()-.5)*3,vy:2+Math.random()*3,r:Math.random()*6.28,c:cols[Math.floor(Math.random()*5)]}));
+  let n=0;(function f(){x.clearRect(0,0,w,h);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.r+=.1;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-4,-2,8,4);x.restore()});if(++n<160)requestAnimationFrame(f);else x.clearRect(0,0,w,h)})();
+}
+function start(){
+  const name=$('name').value.trim();
+  if(!name){$('err').textContent='Please type your name first.';$('name').focus();return}
+  $('err').textContent='';try{localStorage.setItem('rampName',name)}catch(e){}
+  document.activeElement&&document.activeElement.blur();
+  $('join').classList.remove('show');$('game').classList.add('show');$('res').classList.remove('show');
+  reset();clearInterval(timer);timer=setInterval(step,TICK);window.scrollTo(0,0);
+}
+$('startBtn').addEventListener('click',start);
+$('name').addEventListener('keydown',e=>{if(e.key==='Enter')start()});
+$('again').addEventListener('click',()=>{$('res').classList.remove('show');$('game').classList.remove('show');$('join').classList.add('show')});
+$('sl').addEventListener('input',e=>setTarget(+e.target.value));
+$('up').addEventListener('click',()=>setTarget(st.set+50));$('dn').addEventListener('click',()=>setTarget(st.set-50));
+$('bat').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{setBat(+b.dataset.b);render()}));
+$('sol').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{setCut(+b.dataset.s);render()}));
+document.addEventListener('keydown',e=>{if(!timer)return;if(e.key==='ArrowUp'){e.preventDefault();setTarget(st.set+50)}if(e.key==='ArrowDown'){e.preventDefault();setTarget(st.set-50)}});
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b2545">
+<title>Ramp Up · Quiz</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+:root{--bg:#f4f6f9;--card:#fff;--ink:#0b2545;--mute:#5b6b80;--line:#e1e6ee;--good:#1f9d55;--bad:#d64545;--a:#2f6690;--b:#13807a;--c:#c96a12;--d:#7a4fb3}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 Inter,system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:Archivo,Inter,sans-serif;margin:0;line-height:1.1}
+button,input{font:inherit;color:inherit}
+.app{max-width:520px;margin:0 auto;padding:max(12px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;gap:12px}
+@media(min-width:900px){.app{zoom:1.2}}
+.screen{display:none;flex-direction:column;gap:12px;flex:1}.screen.show{display:flex}
+.card{background:var(--card);border-radius:18px;padding:16px;box-shadow:0 1px 2px rgba(11,37,69,.06)}
+.cta{width:100%;min-height:56px;border:0;border-radius:14px;background:var(--ink);color:#fff;font-size:19px;font-weight:700;cursor:pointer}
+.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.hero{background:var(--ink);color:#fff;border-radius:20px;padding:20px}
+.hero h1{font-size:30px}.hero p{margin:6px 0 0;color:#c9d4e3}
+.f{font-weight:700;font-size:14px;color:var(--mute);margin:0 0 6px}
+.name{width:100%;font-size:19px;padding:12px 14px;border:2px solid var(--line);border-radius:12px;background:#fff}
+.name:focus{outline:none;border-color:var(--ink)}
+.rules{margin:0;padding:0;list-style:none;display:grid;gap:8px;font-size:15px}
+.rules li{display:grid;grid-template-columns:30px 1fr;gap:8px;align-items:center}.rules span:first-child{font-size:22px;text-align:center}
+.err{color:var(--bad);font-weight:600;min-height:20px;margin:0;font-size:14px}
+/* question */
+.qtop{display:flex;align-items:center;gap:10px}
+.qn{font-weight:700;color:var(--mute);white-space:nowrap}
+.lvl{font-size:12px;font-weight:700;color:#fff;border-radius:999px;padding:3px 10px;white-space:nowrap}
+.pts{margin-left:auto;font-family:Archivo,sans-serif;font-weight:800;font-size:20px;white-space:nowrap}
+.tbar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}.tbar div{height:100%;background:var(--ink);width:100%}
+.qtext{font-family:Archivo,Inter,sans-serif;font-size:22px;font-weight:700;line-height:1.25;min-height:84px;display:flex;align-items:center}
+.opts{display:grid;gap:10px}
+.opt{display:grid;grid-template-columns:44px 1fr;align-items:center;gap:10px;min-height:62px;border:0;border-radius:16px;color:#fff;font-weight:700;font-size:17px;text-align:left;padding:8px 14px 8px 8px;cursor:pointer;touch-action:manipulation;transition:transform .1s,opacity .2s}
+.opt:active{transform:scale(.98)}
+.opt b{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.22);font-family:Archivo,sans-serif;font-size:20px}
+.o0{background:var(--a)}.o1{background:var(--b)}.o2{background:var(--c)}.o3{background:var(--d)}
+.opt.dim{opacity:.3}.opt.right{box-shadow:0 0 0 4px var(--good)}.opt.wrong{box-shadow:0 0 0 4px var(--bad)}
+.fb{border-radius:16px;padding:14px;text-align:center}
+.fb.ok{background:#e8f6ee;color:#13693a}.fb.no{background:#fdecec;color:#a52a2a}
+.fb h2{font-size:26px}.fb .why{color:var(--ink);font-size:15px;margin-top:6px;font-weight:500}
+.fb .gain{font-family:Archivo,sans-serif;font-size:20px;font-weight:800;margin-top:4px}
+/* result */
+.overlay{position:fixed;inset:0;background:rgba(8,18,32,.7);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.overlay.show{display:flex}
+.modal{background:#fff;border-radius:22px;padding:24px 20px;max-width:400px;width:100%;text-align:center;animation:pop .35s ease}
+@keyframes pop{from{transform:scale(.88);opacity:0}to{transform:none;opacity:1}}
+.pct{font-family:Archivo,sans-serif;font-size:64px;font-weight:800;line-height:1}
+.grade{font-family:Archivo,sans-serif;font-size:24px;font-weight:800;margin:6px 0}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;font-size:13px;color:var(--mute);margin:12px 0}
+.stats div{background:var(--bg);border-radius:12px;padding:8px 10px}.stats b{display:block;color:var(--ink);font-size:18px}
+.sent{font-size:13px;color:var(--mute);margin-bottom:12px}
+#confetti{position:fixed;inset:0;pointer-events:none;z-index:11}
+/* host */
+.host{max-width:1300px}
+.hgrid{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:16px}
+@media(max-width:900px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+#qr{display:flex;justify-content:center;background:#fff;padding:8px}#qr img,#qr canvas{width:100%!important;max-width:320px;height:auto!important}
+.url{font-weight:700;text-align:center;word-break:break-all;margin:8px 0 14px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}.btns button{min-height:46px;padding:8px 16px;border-radius:12px;border:2px solid var(--ink);background:#fff;font-weight:700;cursor:pointer}
+.btns .hot{background:#ff8a1f;border-color:#ff8a1f;color:#fff}
+table{width:100%;border-collapse:collapse;font-size:20px}th{text-align:left;color:var(--mute);font-size:13px;padding:6px 8px;border-bottom:2px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid var(--line)}td.n{text-align:right;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.chip{display:inline-block;min-width:56px;text-align:center;padding:2px 10px;border-radius:999px;color:#fff;font-weight:800;font-size:15px}
+.dot{width:12px;height:12px;border-radius:50%;background:var(--bad);display:inline-block}.dot.ok{background:var(--good)}
+#results{position:fixed;inset:0;background:var(--ink);color:#fff;z-index:20;display:flex;flex-direction:column;padding:28px max(4vw,16px);overflow:auto}
+#results h2{font-size:clamp(30px,4vw,50px);text-align:center}
+.podium{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;align-items:end;max-width:1000px;width:100%;margin:28px auto 20px}
+.pod{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.pod .nm{font-family:Archivo,sans-serif;font-size:clamp(20px,2.6vw,34px);font-weight:800;overflow-wrap:anywhere}
+.pod .sc{font-size:clamp(16px,2vw,24px);font-weight:700;color:#c9d4e3}
+.block{width:100%;border-radius:12px 12px 0 0;display:flex;justify-content:center;padding-top:12px;font-family:Archivo,sans-serif;font-size:48px;font-weight:800;transform-origin:bottom;animation:grow .9s ease both}
+@keyframes grow{from{transform:scaleY(0)}to{transform:none}}
+.rest{max-width:800px;width:100%;margin:0 auto}.rest div{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-bottom:1px solid #24406a;font-size:22px}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+<section id="join" class="screen show">
+  <div class="hero"><h1>Ramp Up</h1><p>12 quick questions on today’s lecture. Fast + correct = more points.</p></div>
+  <div class="card" style="display:grid;gap:14px">
+    <div><p class="f">Your name</p><input id="name" class="name" maxlength="20" autocomplete="off" placeholder="e.g. Sara A."></div>
+    <ul class="rules">
+      <li><span>⏱</span><span><b>20 seconds</b> per question.</span></li>
+      <li><span>⚡</span><span>Correct = <b>500</b> points + up to <b>500</b> for speed.</span></li>
+      <li><span>🔥</span><span>3 right in a row = <b>streak bonus</b>.</span></li>
+    </ul>
+    <p class="err" id="err"></p>
+    <button class="cta" id="startBtn">Start</button>
+  </div>
+</section>
+
+<section id="quiz" class="screen">
+  <div class="qtop"><span class="qn" id="qn">1 / 12</span><span class="lvl" id="lvl">Warm-up</span><span class="pts" id="pts">0</span></div>
+  <div class="tbar"><div id="tb"></div></div>
+  <div class="card qtext" id="qt"></div>
+  <div class="opts" id="opts"></div>
+  <div class="fb hide" id="fb"><h2 id="fbH"></h2><div class="gain" id="fbG"></div><div class="why" id="fbW"></div></div>
+  <button class="cta hide" id="next">Next →</button>
+</section>
+
+</div>
+
+<div class="overlay" id="res"><div class="modal">
+  <div style="color:var(--mute);font-weight:600" id="rName"></div>
+  <div class="pct" id="rPts">0</div><div style="color:var(--mute);font-weight:600">points</div>
+  <div class="grade" id="rGrade"></div>
+  <div id="rMsg" style="font-size:17px"></div>
+  <div class="stats"><div>Correct<b id="rOk">0 / 12</b></div><div>Best streak<b id="rSt">0</b></div></div>
+  <div class="sent" id="rSent">Sending your score…</div>
+  <button class="cta" id="again">Play again</button>
+</div></div>
+<canvas id="confetti"></canvas>
+
+<script>
+{
+const TOPIC='ramp-it-up-gk-4e9b27c1d8a3-quiz',PASS='grid2026',QT=20;
+const Q=[
+ {lv:'Warm-up',q:'What does <b>ramping</b> mean for a power plant?',o:['Starting the plant for the first time','Changing its output up or down over time','Storing energy in the transmission lines','Connecting it to a neighbouring grid'],c:1,s:'Ramping is changing output. The ramp rate is how fast: ΔP ÷ Δt, in MW/min or MW/h.'},
+ {lv:'Warm-up',q:'Net load is equal to…',o:['Load + Solar + Wind','Load − Solar − Wind','Solar + Wind − Load','Load ÷ (Solar + Wind)'],c:1,s:'Net load is what the controllable plants (gas, coal, hydro, storage) must still supply after solar and wind.'},
+ {lv:'Easy',q:'Generation becomes <b>greater</b> than demand. What happens to grid frequency?',o:['It rises above 60 Hz','It falls below 60 Hz','It stays exactly at 60 Hz','It drops to zero'],c:0,s:'Extra energy speeds up the spinning generators, so frequency rises. Too little generation makes it fall.'},
+ {lv:'Easy',q:'Which resource can ramp the <b>fastest</b>?',o:['Nuclear plant','Coal plant','Combined-cycle gas','Battery storage'],c:3,s:'A battery reaches full power in under a second. Coal and nuclear are the slowest.'},
+ {lv:'Easy',q:'Load is 900 MW, solar gives 300 MW and wind gives 100 MW. What is the net load?',o:['1300 MW','600 MW','500 MW','800 MW'],c:2,s:'900 − 300 − 100 = <b>500 MW</b>.'},
+ {lv:'Medium',q:'Why does the duck curve’s evening “neck” get steeper as we add more solar?',o:['Solar panels heat up in the evening','Solar output falls just as demand rises','Wind always stops at sunset','Coal plants shut down at night'],c:1,s:'People come home (load up) while the sun sets (solar down). Both push net load up at the same time.'},
+ {lv:'Medium',q:'What is the main problem in the duck’s “belly” around noon?',o:['Net load is at its daily peak','Net load is very low, so there can be too much power','Wind farms must shut down','Batteries are empty'],c:1,s:'Solar covers most of the demand. Slow plants can’t go below their minimum, so extra solar must be stored or curtailed.'},
+ {lv:'Medium',q:'A unit ramps at 4 MW per minute. How much can it increase its output in 30 minutes?',o:['34 MW','120 MW','240 MW','7.5 MW'],c:1,s:'4 × 30 = <b>120 MW</b>.'},
+ {lv:'Hard',q:'A fast unit ramps 10 MW/min. It is at 95 MW and its maximum is 100 MW. How much can it add in 10 minutes?',o:['100 MW','10 MW','5 MW','0 MW'],c:2,s:'Speed allows 100 MW, but only 100 − 95 = <b>5 MW</b> of headroom is left. Up = min(speed × time, headroom).'},
+ {lv:'Hard',q:'What does <b>curtailment</b> mean?',o:['Deliberately reducing solar or wind output','Disconnecting customers during a fault','Charging a battery at night','Raising the grid frequency'],c:0,s:'Curtailment throws away some renewable energy when there is too much. It can also be used to “pre-ramp” thermal plants before sunset.'},
+ {lv:'Challenge',q:'How should a battery be used to flatten the duck curve?',o:['Charge in the evening, discharge at noon','Charge at noon, discharge in the evening','Stay full all day as a backup only','Discharge only at night'],c:1,s:'Charging at noon soaks up extra solar (the belly); discharging in the evening covers the steep climb (the neck).'},
+ {lv:'Challenge',q:'The net load must rise 240 MW in one hour. The online plants can ramp 200 MW in that hour. What is true?',o:['No problem: 200 is enough','40 MW must come from storage, a peaker or demand response','The frequency will rise','The plants should ramp down'],c:1,s:'Ramp available (200) is less than ramp needed (240), so 40 MW must come from a flexible resource.'}
+];
+const LVC={'Warm-up':'#1f9d55','Easy':'#13807a','Medium':'#b7791f','Hard':'#2f6690','Challenge':'#c2410c'};
+const $=id=>document.getElementById(id);
+const store={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
+let pid=store.get('rampQPid')||Math.random().toString(36).slice(2,10);store.set('rampQPid',pid);
+$('name').value=store.get('rampName')||'';
+let qi=0,score=0,ok=0,streak=0,best=0,t0=0,tick=null,answered=false;
+
+function grade(c){const p=Math.round(c/Q.length*100);
+  return p>=80?['A · Excellent','#1f9d55','Congratulations! You really get ramping. 🎉']:p>=65?['B · Good','#13807a','Great job!']:p>=50?['C · Fair','#b7791f','Not bad. Review the duck curve.']:p>=35?['D · Needs work','#d9480f','Very bad. Ask your presenters!']:['FAIL','#d64545','FAIL. Try again!']}
+function start(){
+  const n=$('name').value.trim();if(!n){$('err').textContent='Please type your name first.';$('name').focus();return}
+  store.set('rampName',n);$('err').textContent='';document.activeElement&&document.activeElement.blur();
+  qi=0;score=0;ok=0;streak=0;best=0;$('pts').textContent='0';
+  $('join').classList.remove('show');$('quiz').classList.add('show');$('res').classList.remove('show');show();
+}
+function show(){
+  const q=Q[qi];answered=false;
+  $('qn').textContent=(qi+1)+' / '+Q.length;$('lvl').textContent=q.lv;$('lvl').style.background=LVC[q.lv]||'#0b2545';
+  $('qt').innerHTML=q.q;$('fb').classList.add('hide');$('next').classList.add('hide');
+  const box=$('opts');box.textContent='';
+  q.o.forEach((o,i)=>{const b=document.createElement('button');b.className='opt o'+i;const k=document.createElement('b');k.textContent='ABCD'[i];const s=document.createElement('span');s.textContent=o;b.append(k,s);b.addEventListener('click',()=>pick(i));box.appendChild(b)});
+  t0=Date.now();clearInterval(tick);$('tb').style.width='100%';
+  tick=setInterval(()=>{const left=QT-(Date.now()-t0)/1000;$('tb').style.width=Math.max(0,left/QT*100)+'%';$('tb').style.background=left<5?'var(--bad)':'var(--ink)';if(left<=0)pick(-1)},100);
+  window.scrollTo(0,0);
+}
+function pick(i){
+  if(answered)return;answered=true;clearInterval(tick);
+  const q=Q[qi],right=i===q.c,left=Math.max(0,QT-(Date.now()-t0)/1000);
+  let gain=0;
+  if(right){ok++;streak++;best=Math.max(best,streak);gain=500+Math.round(500*left/QT);if(streak>=3)gain+=100*(streak-2)}else streak=0;
+  score+=gain;$('pts').textContent=score.toLocaleString('en-US');
+  [...$('opts').children].forEach((b,k)=>{b.disabled=true;if(k===q.c)b.classList.add('right');else if(k===i)b.classList.add('wrong');else b.classList.add('dim')});
+  $('fb').className='fb '+(right?'ok':'no');
+  $('fbH').textContent=right?'✓ Correct!':(i<0?'⏱ Time’s up':'✕ Not quite');
+  $('fbG').textContent=right?'+'+gain+(streak>=3?'  🔥 streak ×'+streak:''):'Answer: '+'ABCD'[q.c];
+  $('fbW').innerHTML=q.s;
+  $('next').textContent=qi<Q.length-1?'Next →':'See my score';$('next').classList.remove('hide');
+}
+function finish(){
+  const g=grade(ok),n=$('name').value.trim();
+  $('rName').textContent=n;$('rPts').textContent=score.toLocaleString('en-US');$('rPts').style.color=g[1];
+  $('rGrade').textContent=g[0];$('rGrade').style.color=g[1];$('rMsg').textContent=g[2];
+  $('rOk').textContent=ok+' / '+Q.length;$('rSt').textContent=best;
+  $('res').classList.add('show');if(ok/Q.length>=.8)confetti();
+  send({n,s:score,c:ok,id:pid,ts:Date.now()});
+}
+async function send(m){const el=$('rSent');el.textContent='Sending your score…';
+  for(let i=0;i<4;i++){try{const r=await fetch('https://ntfy.sh/'+TOPIC,{method:'POST',body:JSON.stringify(m)});if(r.ok){el.textContent='✓ Score sent to the leaderboard';return}}catch(e){}
+    await new Promise(r=>setTimeout(r,1500*(i+1)+Math.random()*1500))}
+  el.textContent='Could not reach the leaderboard. Show this screen to the presenter.'}
+function confetti(){const c=$('confetti'),r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;c.width=r.width*d;c.height=r.height*d;const x=c.getContext('2d');x.setTransform(d,0,0,d,0,0);
+  const w=r.width,h=r.height,cols=['#ff8a1f','#1f9d55','#2f6690','#7a4fb3','#13807a'];
+  const ps=Array.from({length:120},()=>({x:Math.random()*w,y:-20-Math.random()*h*.5,vx:(Math.random()-.5)*3,vy:2+Math.random()*3,r:Math.random()*6.28,c:cols[Math.floor(Math.random()*5)]}));
+  let n=0;(function f(){x.clearRect(0,0,w,h);ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.r+=.1;x.save();x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-4,-2,8,4);x.restore()});if(++n<160)requestAnimationFrame(f);else x.clearRect(0,0,w,h)})()}
+$('startBtn').addEventListener('click',start);$('name').addEventListener('keydown',e=>{if(e.key==='Enter')start()});
+$('next').addEventListener('click',()=>{if(qi<Q.length-1){qi++;show()}else finish()});
+$('again').addEventListener('click',()=>{$('res').classList.remove('show');$('quiz').classList.remove('show');$('join').classList.add('show')});
+
+/* ---------- host view: quiz.html?host ---------- */
+if(new URLSearchParams(location.search).has('host')){
+  const app=$('app');app.classList.add('host');app.innerHTML=`
+  <div class="card" id="gate" style="max-width:420px;margin:10vh auto;width:100%"><h2>Host</h2><p style="color:var(--mute)">Enter the presenter passcode.</p>
+    <input id="pass" class="name" type="password" style="margin:10px 0"><p class="err" id="perr"></p><button class="cta" id="pbtn">Open</button></div>
+  <div id="hostUI" class="hide" style="display:grid;gap:16px">
+    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><h1 style="font-size:28px">Ramp Up · Live ranking</h1><span style="margin-left:auto;font-weight:600"><span class="dot" id="dot"></span> <span id="stat">Connecting…</span></span></div>
+    <div class="hgrid">
+      <div class="card"><h3>Scan to play</h3><div id="qr"></div><div class="url" id="url"></div>
+        <div class="btns"><button class="hot" id="newRound">Start new round</button><button id="showRes">Show results</button></div>
+        <p style="color:var(--mute);font-size:14px;margin:12px 0 0">Press Start new round right before students scan. Each player’s best score counts.</p></div>
+      <div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px;margin-bottom:6px"><h2>Ranking</h2><span><b id="cnt" style="font-size:36px;font-family:Archivo">0</b> players finished</span></div>
+        <table><thead><tr><th style="width:50px">#</th><th>Name</th><th style="text-align:right">Correct</th><th style="text-align:right">Points</th></tr></thead><tbody id="tb2"></tbody></table>
+        <p id="empty" style="color:var(--mute);text-align:center;padding:24px 0">Waiting for the first scores…</p></div>
+    </div>
+  </div>
+  <div id="results" class="hide"><div style="display:flex;justify-content:flex-end"><button id="closeRes" style="background:transparent;color:#fff;border:2px solid #fff;border-radius:10px;min-height:44px;padding:6px 16px;font-weight:700">Close</button></div>
+    <h2>Ramp Up winners</h2><div class="podium" id="podium"></div><div class="rest" id="rest"></div></div>`;
+  const P=new Map();let es=null;
+  const unlock=()=>{$('gate').classList.add('hide');$('hostUI').classList.remove('hide');try{sessionStorage.setItem('rampAdmin','1')}catch(e){};init()};
+  $('pbtn').onclick=()=>{$('pass').value.trim()===PASS?unlock():$('perr').textContent='Wrong passcode.'};
+  $('pass').onkeydown=e=>{if(e.key==='Enter')$('pbtn').click()};
+  try{if(sessionStorage.getItem('rampAdmin')==='1')unlock()}catch(e){}
+  function init(){const u=location.origin+location.pathname;$('url').textContent=u.replace(/^https?:\/\//,'');
+    try{new QRCode($('qr'),{text:u,width:320,height:320,colorDark:'#0b2545',colorLight:'#ffffff',correctLevel:QRCode.CorrectLevel.M})}catch(e){$('qr').textContent='QR library did not load. Students can type the address below.'}
+    connect()}
+  function connect(){if(es)es.close();$('dot').classList.remove('ok');$('stat').textContent='Connecting…';
+    es=new EventSource('https://ntfy.sh/'+TOPIC+'/sse?since='+encodeURIComponent(store.get('rampQRound')||'3h'));
+    es.onopen=()=>{$('dot').classList.add('ok');$('stat').textContent='Live'};es.onerror=()=>{$('dot').classList.remove('ok');$('stat').textContent='Reconnecting…'};
+    es.onmessage=e=>{let d,m;try{d=JSON.parse(e.data);if(d.event!=='message')return;m=JSON.parse(d.message)}catch(x){return}
+      if(!m||typeof m.n!=='string'||typeof m.s!=='number')return;
+      const id=String(m.id||m.n).slice(0,40),o=P.get(id),s=Math.max(0,Math.min(20000,Math.round(m.s))),c=Math.max(0,Math.min(Q.length,Math.round(m.c||0)));
+      if(!o||s>o.s)P.set(id,{name:m.n.slice(0,20)||'Player',s,c,t:d.time});render()}}
+  const sorted=()=>[...P.values()].sort((a,b)=>b.s-a.s||a.t-b.t);
+  function render(){const l=sorted(),tb=$('tb2');tb.textContent='';$('cnt').textContent=l.length;$('empty').classList.toggle('hide',l.length>0);
+    l.forEach((p,i)=>{const tr=document.createElement('tr');const c=(t,cl)=>{const td=document.createElement('td');if(cl)td.className=cl;td.textContent=t;tr.appendChild(td)};
+      c(i+1);c(p.name);c(p.c+' / '+Q.length,'n');c(p.s.toLocaleString('en-US'),'n');tb.appendChild(tr)});
+    if(!$('results').classList.contains('hide'))results()}
+  function results(){const l=sorted(),pod=$('podium'),rest=$('rest');pod.textContent='';rest.textContent='';
+    [[1,230,'#9fb4c9',.3],[0,300,'#e8a92c',.6],[2,170,'#c47a3a',0]].forEach(([i,h,col,dl])=>{const p=l[i],d=document.createElement('div');d.className='pod';
+      const nm=document.createElement('div');nm.className='nm';nm.textContent=p?p.name:'—';const sc=document.createElement('div');sc.className='sc';sc.textContent=p?p.s.toLocaleString('en-US')+' pts':'';
+      const b=document.createElement('div');b.className='block';b.style.height=h+'px';b.style.background=col;b.style.animationDelay=dl+'s';b.textContent=i+1;d.append(nm,sc,b);pod.appendChild(d)});
+    l.slice(3,10).forEach((p,i)=>{const r=document.createElement('div');const a=document.createElement('span');a.textContent=(i+4)+'.  '+p.name;const b=document.createElement('b');b.textContent=p.s.toLocaleString('en-US');r.append(a,b);rest.appendChild(r)});
+    $('results').classList.remove('hide')}
+  $('newRound').onclick=()=>{store.set('rampQRound',String(Math.floor(Date.now()/1000)));P.clear();render();connect()};
+  $('showRes').onclick=results;$('closeRes').onclick=()=>$('results').classList.add('hide');
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')$('results').classList.add('hide')});
+}
+}
+</script>
+</body>
+</html>
